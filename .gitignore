@@ -1,0 +1,72 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### OS Files ###
+.DS_Store
+Thumbs.db
+
+### Local Tools & Scratch ###
+tools/
+nodejs/
+scratch/
+
+### Frontend ###
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+### Compiled Binaries, Logs & Local Databases ###
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+*.war
+*.ear
+*.log
+*.db
+*.mv.db
+*.trace.db
+*.sqlite
+*.sqlite3
+
+### Secrets, Keys & Environment Variables ###
+.env
+.env.*
+.env.local
+.env.*.local
+*.env.local
+*.pem
+*.key
+!*.env.example
+!**/.env.example
+

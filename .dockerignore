@@ -1,0 +1,9 @@
+target/
+frontend/
+nodejs/
+tools/
+scratch/
+.git/
+.mvn/
+*.md
+.env*

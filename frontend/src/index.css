@@ -1,0 +1,567 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Charcoal / Deep Black Foundation */
+  --bg-primary: #060608;
+  --bg-body: #070709;
+  --bg-surface: #0E0F12;
+  --bg-surface-elevated: #14151B;
+  --bg-surface-high: #1B1D25;
+  --bg-card: #0D0E12;
+  --bg-card-hover: #12141A;
+  --bg-subtle: rgba(255, 255, 255, 0.03);
+  --bg-subtle-hover: rgba(255, 255, 255, 0.06);
+
+  /* Precise Technical Borders */
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-main: rgba(255, 255, 255, 0.09);
+  --border-hover: rgba(245, 158, 11, 0.4);
+  --border-bright: rgba(255, 255, 255, 0.16);
+
+  /* Typography */
+  --text-primary: #F9FAFB;
+  --text-secondary: #9CA3AF;
+  --text-tertiary: #6B7280;
+  --text-muted: #4B5563;
+  --text-inverse: #060608;
+
+  /* Rich Controlled Color Palette */
+  /* 1. Amber / Orange (Primary Trading) */
+  --accent-orange: #F59E0B;
+  --accent-orange-bright: #F97316;
+  --accent-orange-hover: #D97706;
+  --accent-orange-subtle: rgba(245, 158, 11, 0.1);
+  --accent-orange-border: rgba(245, 158, 11, 0.35);
+  --accent-orange-glow: 0 0 14px rgba(245, 158, 11, 0.28);
+
+  /* 2. Neon Emerald Green (Profit, Buy, System Online) */
+  --profit-text: #22C55E;
+  --profit-bg: rgba(34, 197, 94, 0.1);
+  --profit-border: rgba(34, 197, 94, 0.35);
+  --profit-glow: 0 0 14px rgba(34, 197, 94, 0.3);
+
+  /* 3. Electric Blue (Market Info & Secondary Interactivity) */
+  --accent-blue: #3B82F6;
+  --accent-blue-bright: #60A5FA;
+  --accent-blue-hover: #2563EB;
+  --accent-blue-subtle: rgba(59, 130, 246, 0.1);
+  --accent-blue-border: rgba(59, 130, 246, 0.35);
+  --accent-blue-glow: 0 0 14px rgba(59, 130, 246, 0.28);
+
+  /* 4. Violet / Purple (Performance & Analytics) */
+  --accent-purple: #A78BFA;
+  --accent-purple-bright: #C084FC;
+  --accent-purple-hover: #8B5CF6;
+  --accent-purple-subtle: rgba(167, 139, 250, 0.1);
+  --accent-purple-border: rgba(167, 139, 250, 0.35);
+  --accent-purple-glow: 0 0 14px rgba(167, 139, 250, 0.28);
+
+  /* 5. Magenta / Pink (Special Highlights & Selection) */
+  --accent-pink: #EC4899;
+  --accent-pink-hover: #DB2777;
+  --accent-pink-subtle: rgba(236, 72, 153, 0.1);
+  --accent-pink-border: rgba(236, 72, 153, 0.35);
+  --accent-pink-glow: 0 0 14px rgba(236, 72, 153, 0.28);
+
+  /* 6. Red (Losses, Sell, Warnings) */
+  --loss-text: #EF4444;
+  --loss-bg: rgba(239, 68, 68, 0.1);
+  --loss-border: rgba(239, 68, 68, 0.35);
+  --loss-glow: 0 0 14px rgba(239, 68, 68, 0.3);
+
+  /* 7. Cyan (Technical Accents & Simulation Indicators) */
+  --accent-cyan: #06B6D4;
+  --accent-cyan-subtle: rgba(6, 182, 212, 0.1);
+  --accent-cyan-border: rgba(6, 182, 212, 0.32);
+  --accent-cyan-glow: 0 0 12px rgba(6, 182, 212, 0.25);
+
+  /* Elevation, 3D Depth & Shadows */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 2px 8px 0 rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 6px 18px 0 rgba(0, 0, 0, 0.75);
+  --shadow-lg: 0 14px 34px -4px rgba(0, 0, 0, 0.85);
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.65);
+  --shadow-3d: 0 12px 28px -4px rgba(0, 0, 0, 0.85), 0 0 16px rgba(255, 255, 255, 0.04);
+  --shadow-modal: 0 28px 56px -12px rgba(0, 0, 0, 0.98), 0 0 32px rgba(245, 158, 11, 0.15);
+
+  /* Geometry */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 9999px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-body);
+  background-image: 
+    radial-gradient(circle at 10% 8%, rgba(245, 158, 11, 0.04) 0%, transparent 42%),
+    radial-gradient(circle at 90% 45%, rgba(59, 130, 246, 0.035) 0%, transparent 45%),
+    radial-gradient(circle at 35% 85%, rgba(167, 139, 250, 0.03) 0%, transparent 40%),
+    radial-gradient(circle at 75% 95%, rgba(34, 197, 94, 0.025) 0%, transparent 35%);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Typography Utilities */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.025em;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Layout */
+.app-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content {
+  flex: 1;
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 24px 64px 24px;
+}
+
+/* ═══ 3D & NEON CARDS WITH INTERACTIVE HOVER LIFT ═══ */
+.card {
+  background: linear-gradient(180deg, #111216 0%, #0B0C0E 100%);
+  border: 1px solid var(--border-main);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 22px;
+  position: relative;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              background 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-style: preserve-3d;
+  will-change: transform, box-shadow;
+  z-index: 1;
+}
+
+/* 3D Stock Card Hover Lift */
+.stock-card-3d {
+  position: relative;
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.26s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.26s cubic-bezier(0.16, 1, 0.3, 1),
+              background 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, box-shadow;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stock-card-3d:hover {
+    transform: translateY(-8px) scale(1.018);
+    z-index: 15;
+    border-color: rgba(245, 158, 11, 0.65) !important;
+    background: linear-gradient(180deg, #181A24 0%, #0E1015 100%) !important;
+    box-shadow: 0 20px 40px -6px rgba(0, 0, 0, 0.95),
+                0 0 24px rgba(245, 158, 11, 0.28),
+                0 0 2px rgba(245, 158, 11, 0.8) !important;
+  }
+
+  .stat-card:hover, .card-interactive:hover, .step-card-interactive:hover {
+    transform: translateY(-7px) scale(1.015);
+    z-index: 10;
+    background: linear-gradient(180deg, #171922 0%, #0E1015 100%) !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    box-shadow: 0 18px 36px -4px rgba(0, 0, 0, 0.9),
+                0 0 20px rgba(255, 255, 255, 0.08) !important;
+  }
+}
+
+/* Specific Neon Border Accents & Hover Glows */
+.card-neon-amber {
+  border-color: var(--accent-orange-border);
+  box-shadow: var(--accent-orange-glow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-neon-amber:hover, .stat-card.card-neon-amber:hover {
+    border-color: rgba(245, 158, 11, 0.75) !important;
+    box-shadow: 0 18px 36px -4px rgba(0, 0, 0, 0.92),
+                0 0 26px rgba(245, 158, 11, 0.38) !important;
+  }
+}
+
+.card-neon-green {
+  border-color: var(--profit-border);
+  box-shadow: var(--profit-glow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-neon-green:hover, .stat-card.card-neon-green:hover {
+    border-color: rgba(34, 197, 94, 0.75) !important;
+    box-shadow: 0 18px 36px -4px rgba(0, 0, 0, 0.92),
+                0 0 26px rgba(34, 197, 94, 0.38) !important;
+  }
+}
+
+.card-neon-blue {
+  border-color: var(--accent-blue-border);
+  box-shadow: var(--accent-blue-glow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-neon-blue:hover, .stat-card.card-neon-blue:hover {
+    border-color: rgba(59, 130, 246, 0.75) !important;
+    box-shadow: 0 18px 36px -4px rgba(0, 0, 0, 0.92),
+                0 0 26px rgba(59, 130, 246, 0.38) !important;
+  }
+}
+
+.card-neon-purple {
+  border-color: var(--accent-purple-border);
+  box-shadow: var(--accent-purple-glow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-neon-purple:hover, .stat-card.card-neon-purple:hover {
+    border-color: rgba(167, 139, 250, 0.75) !important;
+    box-shadow: 0 18px 36px -4px rgba(0, 0, 0, 0.92),
+                0 0 26px rgba(167, 139, 250, 0.38) !important;
+  }
+}
+
+.card-neon-pink {
+  border-color: var(--accent-pink-border);
+  box-shadow: var(--accent-pink-glow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-neon-pink:hover, .stat-card.card-neon-pink:hover {
+    border-color: rgba(236, 72, 153, 0.75) !important;
+    box-shadow: 0 18px 36px -4px rgba(0, 0, 0, 0.92),
+                0 0 26px rgba(236, 72, 153, 0.38) !important;
+  }
+}
+
+.card-neon-cyan {
+  border-color: var(--accent-cyan-border);
+  box-shadow: var(--accent-cyan-glow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-neon-cyan:hover, .stat-card.card-neon-cyan:hover {
+    border-color: rgba(6, 182, 212, 0.75) !important;
+    box-shadow: 0 18px 36px -4px rgba(0, 0, 0, 0.92),
+                0 0 26px rgba(6, 182, 212, 0.38) !important;
+  }
+}
+
+/* ═══ INTERACTIVE BUTTONS WITH NEON ACCENTS ═══ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 8px 15px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid transparent;
+  outline: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 2px;
+}
+
+/* Primary Amber / Orange Action */
+.btn-primary {
+  background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+  color: #060608;
+  border-color: #FBBF24;
+  font-weight: 700;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FBBF24 0%, #F59E0B 100%);
+  border-color: #FDE68A;
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.5), 0 4px 12px rgba(0, 0, 0, 0.6);
+  transform: translateY(-1.5px);
+}
+
+/* Secondary Surface Button */
+.btn-secondary {
+  background-color: var(--bg-surface-elevated);
+  border-color: var(--border-main);
+  color: var(--text-primary);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-surface-high);
+  border-color: var(--border-bright);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* Buy Action Button — Distinct Neon Green */
+.btn-buy {
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.14) 0%, rgba(34, 197, 94, 0.06) 100%);
+  color: #22C55E;
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  font-weight: 700;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.15);
+}
+
+.btn-buy:hover:not(:disabled) {
+  background: linear-gradient(180deg, #22C55E 0%, #16A34A 100%);
+  color: #060608;
+  border-color: #4ADE80;
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.48), 0 4px 12px rgba(0, 0, 0, 0.5);
+  transform: translateY(-1.5px);
+}
+
+/* Sell Action Button — Distinct Neon Red */
+.btn-sell {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.14) 0%, rgba(239, 68, 68, 0.06) 100%);
+  color: #EF4444;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  font-weight: 700;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.15);
+}
+
+.btn-sell:hover:not(:disabled) {
+  background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%);
+  color: #ffffff;
+  border-color: #F87171;
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.48), 0 4px 12px rgba(0, 0, 0, 0.5);
+  transform: translateY(-1.5px);
+}
+
+.btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+  border-color: var(--border-subtle);
+  background: rgba(255, 255, 255, 0.02) !important;
+  color: var(--text-muted) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Tables */
+.table-container {
+  background: linear-gradient(180deg, #0F1014 0%, #090A0C 100%);
+  border: 1px solid var(--border-main);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.84375rem;
+}
+
+.data-table th {
+  background-color: #0A0B0E;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border-main);
+}
+
+.data-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+.data-table tbody tr:hover td {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+/* Badges & Status Indicators */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  font-size: 0.71875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.badge-buy {
+  background-color: var(--profit-bg);
+  color: var(--profit-text);
+  border: 1px solid var(--profit-border);
+}
+
+.badge-sell {
+  background-color: var(--loss-bg);
+  color: var(--loss-text);
+  border: 1px solid var(--loss-border);
+}
+
+.badge-profit {
+  background-color: var(--profit-bg);
+  color: var(--profit-text);
+  border: 1px solid var(--profit-border);
+}
+
+.badge-loss {
+  background-color: var(--loss-bg);
+  color: var(--loss-text);
+  border: 1px solid var(--loss-border);
+}
+
+.badge-neutral {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-main);
+}
+
+.badge-orange {
+  background-color: rgba(245, 158, 11, 0.1);
+  color: #F59E0B;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.badge-blue {
+  background-color: rgba(59, 130, 246, 0.1);
+  color: #60A5FA;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.badge-purple {
+  background-color: rgba(167, 139, 250, 0.1);
+  color: #A78BFA;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+}
+
+.badge-pink {
+  background-color: rgba(236, 72, 153, 0.1);
+  color: #EC4899;
+  border: 1px solid rgba(236, 72, 153, 0.35);
+}
+
+.badge-cyan {
+  background-color: rgba(6, 182, 212, 0.1);
+  color: #06B6D4;
+  border: 1px solid rgba(6, 182, 212, 0.35);
+}
+
+/* Modal Backdrop & Dialog */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+  animation: modalFadeIn 0.18s ease-out;
+}
+
+.modal-content {
+  background: linear-gradient(180deg, #121318 0%, #0C0D10 100%);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  width: 100%;
+  max-width: 440px;
+  overflow: hidden;
+  animation: modalSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalSlideIn {
+  from { transform: translateY(12px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #060608;
+}
+::-webkit-scrollbar-thumb {
+  background: #1F2128;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-orange);
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+  .main-content {
+    padding: 20px 16px 48px 16px;
+  }
+
+  .nav-tabs {
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 4px;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .stock-card-3d:hover {
+    transform: none !important;
+  }
+}
