@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Star, X, Plus, Trash2 } from 'lucide-react';
+import { Star, X } from 'lucide-react';
 import { StockLogo } from './StockLogo';
 import { formatCurrency } from '../utils/formatters';
-import { getStockMetadata } from '../utils/stockMetadata';
+import { getStockMetadata, getCompanyDisplayName } from '../utils/stockMetadata';
 
 const WATCHLIST_KEY = 'stockflow_watchlist';
+const WATCHLIST_EVENT = 'stockflow-watchlist-updated';
 
 function loadWatchlist() {
   try {
@@ -18,6 +19,7 @@ function loadWatchlist() {
 function saveWatchlist(symbols) {
   try {
     localStorage.setItem(WATCHLIST_KEY, JSON.stringify(symbols));
+    window.dispatchEvent(new CustomEvent(WATCHLIST_EVENT, { detail: symbols }));
   } catch {}
 }
 
@@ -25,14 +27,22 @@ export function useWatchlist() {
   const [watchlist, setWatchlist] = useState(loadWatchlist);
 
   useEffect(() => {
-    // Sync across browser tabs or windows if necessary
     const handleStorage = (e) => {
       if (e.key === WATCHLIST_KEY) {
         setWatchlist(loadWatchlist());
       }
     };
+    const handleCustomSync = (e) => {
+      if (Array.isArray(e.detail)) {
+        setWatchlist(e.detail);
+      }
+    };
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener(WATCHLIST_EVENT, handleCustomSync);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(WATCHLIST_EVENT, handleCustomSync);
+    };
   }, []);
 
   const toggle = (symbol) => {
@@ -57,8 +67,8 @@ export function WatchlistPanel({ stocks = [], watchlist = [], onToggle, onSelect
     return (
       <div style={{
         padding: '32px 24px',
-        background: 'rgba(245, 158, 11, 0.03)',
-        border: '1px dashed rgba(245, 158, 11, 0.3)',
+        background: 'rgba(236, 72, 153, 0.04)',
+        border: '1px dashed rgba(236, 72, 153, 0.35)',
         borderRadius: 'var(--radius-md)',
         textAlign: 'center'
       }}>
@@ -66,20 +76,21 @@ export function WatchlistPanel({ stocks = [], watchlist = [], onToggle, onSelect
           width: '44px',
           height: '44px',
           borderRadius: '50%',
-          backgroundColor: 'rgba(245, 158, 11, 0.1)',
-          border: '1px solid rgba(245, 158, 11, 0.25)',
+          backgroundColor: 'rgba(236, 72, 153, 0.12)',
+          border: '1px solid rgba(236, 72, 153, 0.35)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          margin: '0 auto 12px auto'
+          margin: '0 auto 12px auto',
+          boxShadow: '0 0 14px rgba(236, 72, 153, 0.2)'
         }}>
-          <Star size={22} color="var(--accent-orange)" />
+          <Star size={22} color="#EC4899" />
         </div>
         <div style={{ fontSize: '1rem', fontWeight: 800, color: '#ffffff', marginBottom: '4px' }}>
           Your Watchlist Is Empty
         </div>
         <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', maxWidth: '400px', margin: '0 auto' }}>
-          Add stocks to your personal watchlist by clicking the star icon (★) on any stock card.
+          Add companies to your personal watchlist by clicking the star icon (★) on any company card.
         </div>
       </div>
     );
@@ -89,72 +100,53 @@ export function WatchlistPanel({ stocks = [], watchlist = [], onToggle, onSelect
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '10px' }}>
       {watched.map(stock => {
         const meta = getStockMetadata(stock.symbol);
+        const companyName = getCompanyDisplayName(stock.symbol, stock.companyName);
         return (
           <div
             key={stock.symbol}
+            className="sf-navy-row-card"
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '12px 16px',
-              background: 'linear-gradient(180deg, #111218 0%, #0A0B0E 100%)',
-              border: '1px solid rgba(245, 158, 11, 0.35)',
-              borderRadius: 'var(--radius-sm)',
-              cursor: 'pointer',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.5)',
-              transition: 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease'
+              cursor: 'pointer'
             }}
             onClick={() => onSelectStock && onSelectStock(stock)}
-            onMouseEnter={e => {
-              e.currentTarget.style.transform = 'translateY(-3px)';
-              e.currentTarget.style.borderColor = 'var(--accent-orange)';
-              e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.7), 0 0 16px rgba(245, 158, 11, 0.25)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.borderColor = 'rgba(245, 158, 11, 0.35)';
-              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.5)';
-            }}
           >
             {/* Left: Logo & Company Information */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-              <StockLogo symbol={stock.symbol} size={34} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="mono" style={{ fontSize: '0.875rem', fontWeight: 900, color: '#ffffff' }}>
-                    {stock.symbol}
-                  </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1, marginRight: '10px' }}>
+              <div className="tbl-logo-frame">
+                <StockLogo symbol={stock.symbol} size={32} />
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div className="tbl-company-name" style={{ fontSize: '0.875rem' }} title={companyName}>
+                  {companyName}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px', flexWrap: 'wrap' }}>
+                  <span className="mono tbl-ticker">{stock.symbol}</span>
+                  <span className="tbl-exchange">· {meta.exchange}</span>
                   <span style={{
                     fontSize: '0.625rem',
                     padding: '1px 5px',
                     borderRadius: 'var(--radius-full)',
-                    backgroundColor: meta.region === 'India' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(59, 130, 246, 0.1)',
-                    color: meta.region === 'India' ? '#F59E0B' : '#60A5FA',
+                    backgroundColor: meta.region === 'India' ? 'rgba(245, 158, 11, 0.12)' : 'rgba(59, 130, 246, 0.14)',
+                    color: meta.region === 'India' ? '#FBBF24' : '#60A5FA',
                     fontWeight: 700
                   }}>
-                    {meta.flag} {meta.region}
+                    {meta.flag} {meta.region === 'Global' ? 'Intl' : meta.region}
                   </span>
-                </div>
-                <div style={{
-                  fontSize: '0.75rem',
-                  color: 'var(--text-secondary)',
-                  marginTop: '1px',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  maxWidth: '130px'
-                }} title={stock.companyName}>
-                  {stock.companyName}
                 </div>
               </div>
             </div>
 
             {/* Right: Price & Actions */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span className="mono" style={{ fontSize: '0.9375rem', fontWeight: 800, color: 'var(--accent-orange)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+              <span className="mono tbl-stock-price" style={{ fontSize: '0.9375rem' }}>
                 {formatCurrency(stock.currentPrice)}
               </span>
               <button
+                type="button"
                 className="btn btn-buy"
                 style={{ padding: '6px 12px', fontSize: '0.75rem', fontWeight: 700 }}
                 onClick={e => {
@@ -165,6 +157,7 @@ export function WatchlistPanel({ stocks = [], watchlist = [], onToggle, onSelect
                 Quick Buy
               </button>
               <button
+                type="button"
                 onClick={e => {
                   e.stopPropagation();
                   onToggle(stock.symbol);
@@ -197,22 +190,11 @@ export function WatchlistPanel({ stocks = [], watchlist = [], onToggle, onSelect
 export function WatchlistButton({ symbol, isWatched, onToggle }) {
   return (
     <button
+      type="button"
+      className={`watchlist-star-btn ${isWatched ? 'is-watched' : ''}`}
       onClick={e => {
         e.stopPropagation();
         onToggle(symbol);
-      }}
-      style={{
-        background: isWatched ? 'rgba(245, 158, 11, 0.2)' : 'rgba(0, 0, 0, 0.55)',
-        border: isWatched ? '1px solid rgba(245, 158, 11, 0.6)' : '1px solid rgba(255, 255, 255, 0.15)',
-        borderRadius: '50%',
-        cursor: 'pointer',
-        padding: '6px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: isWatched ? '#F59E0B' : '#9CA3AF',
-        boxShadow: isWatched ? '0 0 10px rgba(245, 158, 11, 0.35)' : 'none',
-        transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
       }}
       title={isWatched ? 'In Watchlist (Click to remove)' : 'Add to Watchlist'}
       aria-label={isWatched ? `Remove ${symbol} from watchlist` : `Add ${symbol} to watchlist`}

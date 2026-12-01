@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './pages/LandingPage';
 import { Dashboard } from './pages/Dashboard';
@@ -8,13 +9,63 @@ import { TradeHistory } from './pages/TradeHistory';
 import { Performance } from './pages/Performance';
 import { StockDetail } from './pages/StockDetail';
 import { BuySellModal } from './components/BuySellModal';
-import { LoadingState, ErrorState } from './components/UIStates';
+import { LoadingState, ErrorState, EmptyState } from './components/UIStates';
 import { api } from './services/api';
 
+const TAB_TO_PATH = {
+  landing: '/',
+  dashboard: '/dashboard',
+  market: '/market',
+  portfolio: '/portfolio',
+  performance: '/performance',
+  trades: '/trades'
+};
+
+function getActiveTabFromPathname(pathname) {
+  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (clean === '/') return 'landing';
+  if (clean === '/dashboard') return 'dashboard';
+  if (clean === '/market') return 'market';
+  if (clean === '/portfolio') return 'portfolio';
+  if (clean === '/performance') return 'performance';
+  if (clean === '/trades') return 'trades';
+  if (clean.startsWith('/stocks/')) return 'stockdetail';
+  return 'landing';
+}
+
+function StockDetailRoute({ stocks, portfolio, trades, onBuy, onSell, onBack }) {
+  const { symbol } = useParams();
+  const normalized = decodeURIComponent(symbol || '').trim().toUpperCase();
+  const matchedStock = stocks.find(s => s.symbol.toUpperCase() === normalized);
+
+  if (!matchedStock) {
+    return (
+      <EmptyState
+        title="Company Not Found"
+        message={`No listed company matches ticker "${normalized || symbol || ''}".`}
+        actionText="Back to Companies"
+        onAction={onBack}
+      />
+    );
+  }
+
+  return (
+    <StockDetail
+      stock={matchedStock}
+      holding={portfolio.find(p => p.symbol === matchedStock.symbol)}
+      relatedTrades={trades}
+      onBuy={onBuy}
+      onSell={onSell}
+      onBack={onBack}
+    />
+  );
+}
+
 export function App() {
-  // Landing/Home page is the FIRST page shown on root '/'
-  const [activeTab, setActiveTab] = useState('landing');
-  const [selectedStock, setSelectedStock] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const activeTab = getActiveTabFromPathname(location.pathname);
+
   const [stocks, setStocks] = useState([]);
   const [portfolio, setPortfolio] = useState([]);
   const [trades, setTrades] = useState([]);
@@ -30,14 +81,10 @@ export function App() {
     ownedQuantity: 0
   });
 
-  // Expose navigation for child dialogs and receipts
+  // Ensure route transitions start cleanly at the top of the viewport
   useEffect(() => {
-    window.__navigate = (tab) => {
-      setSelectedStock(null);
-      setActiveTab(tab);
-    };
-    return () => { delete window.__navigate; };
-  }, []);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname]);
 
   const fetchData = useCallback(async (isInitial = false) => {
     if (isInitial) setLoading(true);
@@ -67,23 +114,31 @@ export function App() {
     fetchData(true);
   }, [fetchData]);
 
+  const resolveStock = (stock) => {
+    if (!stock) return null;
+    const match = stocks.find(s => s.symbol === stock.symbol);
+    return match ? { ...match, ...stock, companyName: stock.companyName || match.companyName } : stock;
+  };
+
   const handleOpenBuy = (stock) => {
-    const existingHolding = portfolio.find(p => p.symbol === stock.symbol);
+    const resolved = resolveStock(stock);
+    const existingHolding = portfolio.find(p => p.symbol === resolved.symbol);
     setModalState({
       isOpen: true,
       mode: 'BUY',
-      stock,
+      stock: resolved,
       ownedQuantity: existingHolding ? existingHolding.quantity : 0
     });
   };
 
   const handleOpenSell = (stock) => {
-    const existingHolding = portfolio.find(p => p.symbol === stock.symbol);
+    const resolved = resolveStock(stock);
+    const existingHolding = portfolio.find(p => p.symbol === resolved.symbol);
     setModalState({
       isOpen: true,
       mode: 'SELL',
-      stock,
-      ownedQuantity: existingHolding ? existingHolding.quantity : (stock.quantity || 0)
+      stock: resolved,
+      ownedQuantity: existingHolding ? existingHolding.quantity : (resolved.quantity || 0)
     });
   };
 
@@ -92,13 +147,14 @@ export function App() {
   const handleTradeSuccess = () => fetchData(false);
 
   const handleSelectStock = (stock) => {
-    setSelectedStock(stock);
-    setActiveTab('stockdetail');
+    const resolved = resolveStock(stock);
+    if (!resolved || !resolved.symbol) return;
+    navigate(`/stocks/${encodeURIComponent(resolved.symbol.toUpperCase())}`);
   };
 
   const handleTabChange = (tab) => {
-    if (tab !== 'stockdetail') setSelectedStock(null);
-    setActiveTab(tab);
+    const targetPath = TAB_TO_PATH[tab] || '/';
+    navigate(targetPath);
   };
 
   return (
@@ -107,83 +163,104 @@ export function App() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         accountBalance={accountBalance}
-        onLogoClick={() => { setSelectedStock(null); setActiveTab('landing'); }}
+        onLogoClick={() => navigate('/')}
         systemStatus={systemStatus}
       />
 
       <main className="main-content">
         {loading ? (
-          <LoadingState message="Connecting to StockFlow Simulation Engine..." />
+          <LoadingState message="Connecting to StockFlow Practice Trading Platform..." />
         ) : error ? (
           <ErrorState message={error} onRetry={() => fetchData(true)} />
         ) : (
-          <>
-            {activeTab === 'landing' && (
-              <LandingPage
-                onEnterDashboard={() => setActiveTab('dashboard')}
-                onExploreMarket={() => setActiveTab('market')}
-                accountBalance={accountBalance}
-                portfolio={portfolio}
-                trades={trades}
-                stocks={stocks}
-                systemStatus={systemStatus}
-              />
-            )}
-            {activeTab === 'dashboard' && (
-              <Dashboard
-                accountBalance={accountBalance || 0}
-                stocks={stocks}
-                portfolio={portfolio}
-                trades={trades}
-                onBuy={handleOpenBuy}
-                onSell={handleOpenSell}
-                onNavigate={handleTabChange}
-                onSelectStock={handleSelectStock}
-              />
-            )}
-            {activeTab === 'market' && (
-              <Market
-                stocks={stocks}
-                portfolio={portfolio}
-                trades={trades}
-                onBuy={handleOpenBuy}
-                onSell={handleOpenSell}
-                onSelectStock={handleSelectStock}
-              />
-            )}
-            {activeTab === 'stockdetail' && selectedStock && (
-              <StockDetail
-                stock={selectedStock}
-                holding={portfolio.find(p => p.symbol === selectedStock.symbol)}
-                relatedTrades={trades}
-                onBuy={handleOpenBuy}
-                onSell={handleOpenSell}
-                onBack={() => handleTabChange('market')}
-              />
-            )}
-            {activeTab === 'portfolio' && (
-              <Portfolio
-                portfolio={portfolio}
-                onBuy={handleOpenBuy}
-                onSell={handleOpenSell}
-                onNavigate={handleTabChange}
-              />
-            )}
-            {activeTab === 'trades' && (
-              <TradeHistory trades={trades} />
-            )}
-            {activeTab === 'performance' && (
-              <Performance
-                accountBalance={accountBalance || 0}
-                stocks={stocks}
-                portfolio={portfolio}
-                trades={trades}
-                onBuy={handleOpenBuy}
-                onSell={handleOpenSell}
-                onNavigate={handleTabChange}
-              />
-            )}
-          </>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <LandingPage
+                  onEnterDashboard={() => navigate('/dashboard')}
+                  onExploreMarket={() => navigate('/market')}
+                  accountBalance={accountBalance}
+                  portfolio={portfolio}
+                  trades={trades}
+                  stocks={stocks}
+                  systemStatus={systemStatus}
+                />
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <Dashboard
+                  accountBalance={accountBalance || 0}
+                  stocks={stocks}
+                  portfolio={portfolio}
+                  trades={trades}
+                  onBuy={handleOpenBuy}
+                  onSell={handleOpenSell}
+                  onNavigate={handleTabChange}
+                  onSelectStock={handleSelectStock}
+                />
+              }
+            />
+            <Route
+              path="/market"
+              element={
+                <Market
+                  stocks={stocks}
+                  portfolio={portfolio}
+                  trades={trades}
+                  onBuy={handleOpenBuy}
+                  onSell={handleOpenSell}
+                  onSelectStock={handleSelectStock}
+                />
+              }
+            />
+            <Route
+              path="/stocks/:symbol"
+              element={
+                <StockDetailRoute
+                  stocks={stocks}
+                  portfolio={portfolio}
+                  trades={trades}
+                  onBuy={handleOpenBuy}
+                  onSell={handleOpenSell}
+                  onBack={() => navigate('/market')}
+                />
+              }
+            />
+            <Route
+              path="/portfolio"
+              element={
+                <Portfolio
+                  portfolio={portfolio}
+                  onBuy={handleOpenBuy}
+                  onSell={handleOpenSell}
+                  onNavigate={handleTabChange}
+                  onSelectStock={handleSelectStock}
+                />
+              }
+            />
+            <Route
+              path="/trades"
+              element={<TradeHistory trades={trades} />}
+            />
+            <Route
+              path="/performance"
+              element={
+                <Performance
+                  accountBalance={accountBalance || 0}
+                  stocks={stocks}
+                  portfolio={portfolio}
+                  trades={trades}
+                  onBuy={handleOpenBuy}
+                  onSell={handleOpenSell}
+                  onNavigate={handleTabChange}
+                />
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
         )}
       </main>
 
@@ -195,6 +272,7 @@ export function App() {
         ownedQuantity={modalState.ownedQuantity}
         accountBalance={accountBalance || 0}
         onTradeSuccess={handleTradeSuccess}
+        onNavigate={handleTabChange}
       />
 
       {/* Clean System Footer */}

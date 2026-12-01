@@ -22,7 +22,7 @@ export function StatCard({
   if (badgeType === 'cyan') badgeClass = 'badge-cyan';
 
   let neonBorderClass = '';
-  if (neonColor === 'amber') neonBorderClass = 'card-neon-amber';
+  if (neonColor === 'amber' || neonColor === 'orange') neonBorderClass = 'card-neon-amber';
   if (neonColor === 'green') neonBorderClass = 'card-neon-green';
   if (neonColor === 'blue') neonBorderClass = 'card-neon-blue';
   if (neonColor === 'purple') neonBorderClass = 'card-neon-purple';

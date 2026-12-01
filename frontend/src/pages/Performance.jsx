@@ -1,11 +1,10 @@
 import React from 'react';
-import { StatCard } from '../components/StatCard';
 import { PortfolioAllocation } from '../components/analytics/PortfolioAllocation';
 import { HoldingPnlBreakdown } from '../components/analytics/HoldingPnlBreakdown';
 import { TradingActivitySummary } from '../components/analytics/TradingActivitySummary';
 import { TradeHistoryTable } from '../components/TradeHistoryTable';
 import { EmptyState } from '../components/UIStates';
-import { Activity, Briefcase, DollarSign, TrendingUp, Wallet, Plus } from 'lucide-react';
+import { Activity, Briefcase, DollarSign, TrendingUp, Wallet, Sparkles } from 'lucide-react';
 import { formatCurrency, formatSignedCurrency, formatPercent } from '../utils/formatters';
 
 export function Performance({
@@ -31,182 +30,307 @@ export function Performance({
   const hasHoldings = portfolio && portfolio.length > 0;
   const hasTrades = trades && trades.length > 0;
 
+  const unrealizedBadgeClass =
+    totalUnrealizedPnl > 0 ? 'badge-profit' : totalUnrealizedPnl < 0 ? 'badge-loss' : 'th-badge-neutral';
+  const unrealizedBadgeLabel =
+    totalUnrealizedPnl > 0 ? 'Profit' : totalUnrealizedPnl < 0 ? 'Loss' : 'Neutral';
+
+  const realizedBadgeClass =
+    totalRealizedPnl > 0 ? 'badge-profit' : totalRealizedPnl < 0 ? 'badge-loss' : 'th-badge-neutral';
+  const realizedBadgeLabel =
+    totalRealizedPnl > 0 ? 'Profit' : totalRealizedPnl < 0 ? 'Loss' : 'Neutral';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.035em', color: '#ffffff' }}>
-              Performance Intelligence
-            </h1>
-            <span style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              padding: '4px 10px',
-              backgroundColor: 'rgba(167, 139, 250, 0.1)',
-              border: '1px solid rgba(167, 139, 250, 0.35)',
-              borderRadius: 'var(--radius-full)',
-              fontSize: '0.6875rem',
-              fontWeight: 800,
-              color: 'var(--accent-purple)'
-            }}>
-              PORTFOLIO ANALYTICS
-            </span>
-          </div>
-          <p style={{ fontSize: '0.84375rem', color: 'var(--text-secondary)' }}>
-            Aggregated valuation, realized/unrealized returns, and asset allocation breakdown.
-          </p>
+      {/* ═══ 1. MAIN HEADING (AMBER + VIOLET + BLUE + CYAN MULTI-COLOUR GRADIENT) ═══ */}
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px', flexWrap: 'wrap' }}>
+          <h1
+            className="pf-heading-multicolor"
+            style={{
+              fontSize: 'clamp(1.625rem, 3vw, 2rem)',
+              fontWeight: 900,
+              letterSpacing: '-0.035em',
+              lineHeight: 1.15
+            }}
+          >
+            Your Performance
+          </h1>
+          <span className="pf-analytics-badge">
+            <Sparkles size={12} color="#C084FC" />
+            INVESTMENT SUMMARY
+          </span>
         </div>
-
-        <button
-          className="btn btn-primary"
-          onClick={() => onNavigate('market')}
-        >
-          <Plus size={15} /> Trade Equities
-        </button>
+        <p style={{ fontSize: '0.875rem', color: '#CBD5E1', lineHeight: 1.5 }}>
+          See how your investments are performing, how your money is divided across companies, and your profit or loss.
+        </p>
       </div>
 
-      {/* Feature 1: Performance Overview Metric Cards with Neon Highlights */}
+      {/* ═══ 2. SIX COLOUR-CODED PERFORMANCE METRIC CARDS ═══ */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-        gap: '12px'
+        gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
+        gap: '14px'
       }}>
-        <StatCard
-          label="Total Net Worth"
-          value={formatCurrency(netWorth)}
-          subtext="Cash + Active Holdings"
-          icon={Activity}
-          accentColor="#ffffff"
-          neonColor="amber"
-        />
+        {/* 1. Total Net Worth — Amber */}
+        <div className="pf-metric-card pf-metric-amber">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <span style={{ fontSize: '0.71875rem', fontWeight: 800, color: '#E2E8F0', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Total Account Value
+            </span>
+            <div style={{
+              width: '32px', height: '32px', borderRadius: '8px',
+              backgroundColor: 'rgba(245, 158, 11, 0.18)', border: '1px solid rgba(251, 191, 36, 0.5)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#FBBF24', boxShadow: '0 0 12px rgba(245, 158, 11, 0.25)'
+            }}>
+              <Activity size={16} />
+            </div>
+          </div>
+          <div>
+            <div className="mono" style={{ fontSize: '1.5625rem', fontWeight: 800, color: '#FCD34D', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+              {formatCurrency(netWorth)}
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '6px' }}>
+              Demo Cash + Investments
+            </div>
+          </div>
+        </div>
 
-        <StatCard
-          label="Portfolio Value"
-          value={formatCurrency(totalPortfolioValue)}
-          subtext="Market value of assets"
-          icon={Briefcase}
-          accentColor="#A78BFA"
-          neonColor="purple"
-        />
+        {/* 2. Investments Value — Violet */}
+        <div className="pf-metric-card pf-metric-violet">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <span style={{ fontSize: '0.71875rem', fontWeight: 800, color: '#E2E8F0', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Investments Value
+            </span>
+            <div style={{
+              width: '32px', height: '32px', borderRadius: '8px',
+              backgroundColor: 'rgba(167, 139, 250, 0.18)', border: '1px solid rgba(196, 181, 253, 0.5)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#C4B5FD', boxShadow: '0 0 12px rgba(167, 139, 250, 0.25)'
+            }}>
+              <Briefcase size={16} />
+            </div>
+          </div>
+          <div>
+            <div className="mono" style={{ fontSize: '1.5625rem', fontWeight: 800, color: '#DDD6FE', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+              {formatCurrency(totalPortfolioValue)}
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '6px' }}>
+              Current value of stocks owned
+            </div>
+          </div>
+        </div>
 
-        <StatCard
-          label="Total Cost Basis"
-          value={formatCurrency(totalCostBasis)}
-          subtext="Total capital invested"
-          icon={DollarSign}
-          accentColor="#60A5FA"
-          neonColor="blue"
-        />
+        {/* 3. Total Amount Paid — Blue */}
+        <div className="pf-metric-card pf-metric-blue">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <span style={{ fontSize: '0.71875rem', fontWeight: 800, color: '#E2E8F0', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Total Amount Paid
+            </span>
+            <div style={{
+              width: '32px', height: '32px', borderRadius: '8px',
+              backgroundColor: 'rgba(59, 130, 246, 0.18)', border: '1px solid rgba(96, 165, 250, 0.5)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#60A5FA', boxShadow: '0 0 12px rgba(59, 130, 246, 0.25)'
+            }}>
+              <DollarSign size={16} />
+            </div>
+          </div>
+          <div>
+            <div className="mono" style={{ fontSize: '1.5625rem', fontWeight: 800, color: '#93C5FD', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+              {formatCurrency(totalCostBasis)}
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '6px' }}>
+              Money spent buying current shares
+            </div>
+          </div>
+        </div>
 
-        <StatCard
-          label="Unrealized P/L"
-          value={formatSignedCurrency(totalUnrealizedPnl)}
-          subtext={`${formatPercent(totalReturnPct)} open returns`}
-          badgeText={totalUnrealizedPnl > 0 ? 'Profit' : totalUnrealizedPnl < 0 ? 'Loss' : 'Neutral'}
-          badgeType={totalUnrealizedPnl > 0 ? 'profit' : totalUnrealizedPnl < 0 ? 'loss' : 'neutral'}
-          icon={TrendingUp}
-          neonColor={totalUnrealizedPnl >= 0 ? 'green' : 'pink'}
-        />
+        {/* 4. Current Estimated Profit or Loss — Green */}
+        <div className="pf-metric-card pf-metric-green">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <span style={{ fontSize: '0.71875rem', fontWeight: 800, color: '#E2E8F0', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Current Estimated Profit or Loss
+            </span>
+            <div style={{
+              width: '32px', height: '32px', borderRadius: '8px',
+              backgroundColor: 'rgba(34, 197, 94, 0.18)', border: '1px solid rgba(74, 222, 128, 0.5)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#4ADE80', boxShadow: '0 0 12px rgba(34, 197, 94, 0.25)'
+            }}>
+              <TrendingUp size={16} />
+            </div>
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
+              <span
+                className="mono"
+                style={{
+                  fontSize: '1.5625rem', fontWeight: 800,
+                  color: totalUnrealizedPnl < 0 ? '#F87171' : '#4ADE80',
+                  letterSpacing: '-0.03em', lineHeight: 1.1
+                }}
+              >
+                {formatSignedCurrency(totalUnrealizedPnl)}
+              </span>
+              <span className={`badge ${unrealizedBadgeClass}`}>
+                {unrealizedBadgeLabel}
+              </span>
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '6px' }}>
+              {formatPercent(totalReturnPct)} return on stocks owned
+            </div>
+          </div>
+        </div>
 
-        <StatCard
-          label="Realized P/L"
-          value={formatSignedCurrency(totalRealizedPnl)}
-          subtext="From closed sell trades"
-          badgeText={totalRealizedPnl > 0 ? 'Profit' : totalRealizedPnl < 0 ? 'Loss' : 'Neutral'}
-          badgeType={totalRealizedPnl > 0 ? 'profit' : totalRealizedPnl < 0 ? 'loss' : 'neutral'}
-          icon={DollarSign}
-          neonColor={totalRealizedPnl >= 0 ? 'green' : 'pink'}
-        />
+        {/* 5. Profit or Loss from Completed Trades — Emerald */}
+        <div className="pf-metric-card pf-metric-emerald">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <span style={{ fontSize: '0.71875rem', fontWeight: 800, color: '#E2E8F0', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Profit or Loss from Completed Trades
+            </span>
+            <div style={{
+              width: '32px', height: '32px', borderRadius: '8px',
+              backgroundColor: 'rgba(16, 185, 129, 0.18)', border: '1px solid rgba(52, 211, 153, 0.5)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#34D399', boxShadow: '0 0 12px rgba(16, 185, 129, 0.25)'
+            }}>
+              <DollarSign size={16} />
+            </div>
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
+              <span
+                className="mono"
+                style={{
+                  fontSize: '1.5625rem', fontWeight: 800,
+                  color: totalRealizedPnl < 0 ? '#F87171' : '#34D399',
+                  letterSpacing: '-0.03em', lineHeight: 1.1
+                }}
+              >
+                {formatSignedCurrency(totalRealizedPnl)}
+              </span>
+              <span className={`badge ${realizedBadgeClass}`}>
+                {realizedBadgeLabel}
+              </span>
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '6px' }}>
+              From shares you already sold
+            </div>
+          </div>
+        </div>
 
-        <StatCard
-          label="Available Cash"
-          value={formatCurrency(accountBalance)}
-          subtext="Unallocated purchasing power"
-          icon={Wallet}
-          accentColor="#22C55E"
-          neonColor="green"
-        />
+        {/* 6. Available Cash — Bright Green */}
+        <div className="pf-metric-card pf-metric-bright-green">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <span style={{ fontSize: '0.71875rem', fontWeight: 800, color: '#E2E8F0', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Available Cash
+            </span>
+            <div style={{
+              width: '32px', height: '32px', borderRadius: '8px',
+              backgroundColor: 'rgba(74, 222, 128, 0.2)', border: '1px solid rgba(134, 239, 172, 0.55)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#86EFAC', boxShadow: '0 0 14px rgba(34, 197, 94, 0.3)'
+            }}>
+              <Wallet size={16} />
+            </div>
+          </div>
+          <div>
+            <div className="mono" style={{ fontSize: '1.5625rem', fontWeight: 800, color: '#86EFAC', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+              {formatCurrency(accountBalance)}
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '6px' }}>
+              Available practice balance
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Feature 2 & Feature 3: Portfolio Allocation & Unrealized P/L by Holding */}
+      {/* ═══ 3 & 4. INVESTMENT BREAKDOWN & ESTIMATED PROFIT/LOSS BY COMPANY ═══ */}
       <div className="dashboard-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-        {/* Allocation */}
         <section>
           {hasHoldings ? (
             <PortfolioAllocation portfolio={portfolio} stocks={stocks} />
           ) : (
-            <div className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <div className="card pf-panel-violet" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <EmptyState
-                title="No Portfolio Allocation"
-                message="Asset allocation breakdown will appear after you execute your first buy order."
-                actionText="Explore Market"
+                title="No Investment Breakdown Yet"
+                message="You'll see how your money is divided across companies after your first purchase."
+                actionText="Explore Companies"
                 onAction={() => onNavigate('market')}
               />
             </div>
           )}
         </section>
 
-        {/* P/L Breakdown by Asset */}
         <section>
           {hasHoldings ? (
             <HoldingPnlBreakdown portfolio={portfolio} />
           ) : (
-            <div className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <div className="card pf-panel-blue" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <EmptyState
-                title="No Open Positions"
-                message="Asset-level profit and loss metrics will be tracked here."
+                title="No Investments Owned"
+                message="Your estimated profit or loss for each company will appear here."
               />
             </div>
           )}
         </section>
       </div>
 
-      {/* Feature 4 & Feature 5: Trading Activity Summary & Performance Timeline */}
-      <div className="dashboard-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-        {/* Trading Activity Summary */}
-        <section>
-          {hasTrades ? (
-            <TradingActivitySummary trades={trades} />
-          ) : (
-            <div className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <EmptyState
-                title="No Trading Activity"
-                message="Order volume and execution metrics will accumulate as trades occur."
-              />
-            </div>
-          )}
-        </section>
-
-        {/* Recent Performance Activity Ledger */}
-        <section>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <div>
-              <h2 style={{ fontSize: '1.0625rem', fontWeight: 700, color: '#ffffff' }}>Performance Activity</h2>
-              <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)' }}>Recent execution entries</p>
-            </div>
-            {hasTrades && (
-              <button
-                className="btn btn-secondary"
-                style={{ fontSize: '0.75rem', padding: '5px 12px' }}
-                onClick={() => onNavigate('trades')}
-              >
-                All Trades
-              </button>
-            )}
-          </div>
-
-          {!hasTrades ? (
+      {/* ═══ 5. BUYING & SELLING SUMMARY ═══ */}
+      <section style={{ width: '100%' }}>
+        {hasTrades ? (
+          <TradingActivitySummary trades={trades} />
+        ) : (
+          <div className="card pf-panel-cyan" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             <EmptyState
-              title="No transactions yet"
-              message="Your completed orders will be listed chronologically."
+              title="No Trading Activity"
+              message="Buy and sell order totals will appear once you place demo trades."
             />
-          ) : (
-            <TradeHistoryTable trades={trades.slice(0, 5)} />
+          </div>
+        )}
+      </section>
+
+      {/* ═══ 6. RECENT TRADES (FULL-WIDTH, NO INTERNAL SCROLL) ═══ */}
+      <section style={{ width: '100%' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', gap: '12px', flexWrap: 'wrap' }}>
+          <div>
+            <h2 className="pf-heading-violet-blue" style={{ fontSize: '1.125rem', fontWeight: 800 }}>
+              Recent Trades
+            </h2>
+            <p style={{ fontSize: '0.8125rem', color: '#CBD5E1', marginTop: '2px' }}>
+              Your latest buy and sell orders
+            </p>
+          </div>
+          {hasTrades && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{
+                fontSize: '0.75rem',
+                padding: '6px 14px',
+                borderColor: 'rgba(167, 139, 250, 0.45)',
+                color: '#DDD6FE',
+                backgroundColor: 'rgba(167, 139, 250, 0.12)',
+                boxShadow: '0 0 12px rgba(167, 139, 250, 0.18)'
+              }}
+              onClick={() => onNavigate('trades')}
+            >
+              All Trades
+            </button>
           )}
-        </section>
-      </div>
+        </div>
+
+        {!hasTrades ? (
+          <EmptyState
+            title="No transactions yet"
+            message="Your completed orders will appear here chronologically."
+          />
+        ) : (
+          <TradeHistoryTable trades={trades.slice(0, 5)} noScroll />
+        )}
+      </section>
     </div>
   );
 }

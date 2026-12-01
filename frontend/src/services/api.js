@@ -11,26 +11,63 @@ const BASE_URL = envApiUrl
   : '/api';
 
 /**
- * Helper to handle fetch responses and parse error messages from Java backend.
+ * Helper to handle fetch responses and parse meaningful error messages from Java backend.
  */
 async function handleResponse(response) {
+  const rawText = await response.text();
+  let data = null;
+
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = null;
+    }
+  }
+
   if (!response.ok) {
     let errorMessage = `HTTP error! status: ${response.status}`;
-    try {
-      const errorData = await response.json();
-      if (errorData && errorData.message) {
-        errorMessage = errorData.message;
-      } else if (typeof errorData === 'string') {
-        errorMessage = errorData;
+    if (data && typeof data === 'object') {
+      if (data.message) {
+        errorMessage = data.message;
+      } else if (data.error) {
+        errorMessage = data.error;
       }
-    } catch {
-      // Non-JSON response fallback
-      const text = await response.text();
-      if (text) errorMessage = text;
+    } else if (typeof data === 'string' && data.trim()) {
+      errorMessage = data;
+    } else if (rawText && rawText.trim()) {
+      errorMessage = rawText.trim();
     }
     throw new Error(errorMessage);
   }
-  return response.json();
+
+  return data;
+}
+
+function buildTradePayload(symbol, quantity) {
+  const normalizedSymbol = typeof symbol === 'string' ? symbol.trim().toUpperCase() : symbol;
+  let normalizedQuantity = quantity;
+  if (typeof quantity === 'string') {
+    const trimmed = quantity.trim();
+    if (trimmed !== '' && !Number.isNaN(Number(trimmed))) {
+      normalizedQuantity = Number(trimmed);
+    }
+  }
+  return {
+    symbol: normalizedSymbol,
+    quantity: normalizedQuantity,
+  };
+}
+
+async function postTrade(endpoint, symbol, quantity) {
+  const response = await fetch(`${BASE_URL}/trades/${endpoint}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(buildTradePayload(symbol, quantity)),
+  });
+  return handleResponse(response);
 }
 
 export const api = {
@@ -77,17 +114,7 @@ export const api = {
    * @param {number} quantity
    */
   async buyStock(symbol, quantity) {
-    const response = await fetch(`${BASE_URL}/trades/buy`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        symbol: symbol.trim().toUpperCase(),
-        quantity: parseInt(quantity, 10),
-      }),
-    });
-    return handleResponse(response);
+    return postTrade('buy', symbol, quantity);
   },
 
   /**
@@ -97,16 +124,6 @@ export const api = {
    * @param {number} quantity
    */
   async sellStock(symbol, quantity) {
-    const response = await fetch(`${BASE_URL}/trades/sell`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        symbol: symbol.trim().toUpperCase(),
-        quantity: parseInt(quantity, 10),
-      }),
-    });
-    return handleResponse(response);
+    return postTrade('sell', symbol, quantity);
   },
 };

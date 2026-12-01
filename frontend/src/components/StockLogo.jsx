@@ -1,8 +1,8 @@
 import React from 'react';
 
 /**
- * StockLogo provides clean, local vector brand marks for all 60 publicly traded equities
- * (30 Indian market leaders + 30 Global megacaps).
+ * StockLogo provides clean, local vector brand marks for all 50 listed companies
+ * (25 Indian market leaders + 25 International companies), plus legacy fallbacks.
  * Size is configurable (default 36px).
  */
 export function StockLogo({ symbol, size = 36, style = {} }) {

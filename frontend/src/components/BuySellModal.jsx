@@ -3,7 +3,7 @@ import { X, ArrowDownLeft, ArrowUpRight, CheckCircle2, AlertCircle, Loader2, Inf
 import { StockLogo } from './StockLogo';
 import { api } from '../services/api';
 import { formatCurrency, formatSignedCurrency } from '../utils/formatters';
-import { getStockMetadata } from '../utils/stockMetadata';
+import { getStockMetadata, getCompanyDisplayName } from '../utils/stockMetadata';
 
 export function BuySellModal({
   isOpen,
@@ -12,7 +12,8 @@ export function BuySellModal({
   stock,
   ownedQuantity = 0,
   accountBalance = 0,
-  onTradeSuccess
+  onTradeSuccess,
+  onNavigate
 }) {
   const [mode, setMode] = useState(initialMode);
   const [quantity, setQuantity] = useState(1);
@@ -32,46 +33,76 @@ export function BuySellModal({
     }
   }, [isOpen, initialMode, stock, ownedQuantity]);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !loading) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, loading, onClose]);
+
   if (!isOpen || !stock) return null;
 
   const meta = getStockMetadata(stock.symbol);
+  const companyDisplayName = getCompanyDisplayName(stock.symbol, stock.companyName);
   const isBuy = mode === 'BUY';
   const currentPrice = stock.currentPrice || 0;
-  const numQuantity = parseInt(quantity, 10) || 0;
-  const estimatedTotal = numQuantity * currentPrice;
+  const parsedQty = Number(quantity);
+  const isWholePositiveInt = quantity !== '' && Number.isInteger(parsedQty) && parsedQty > 0;
+  const numQuantity = isWholePositiveInt ? parsedQty : 0;
+  const displayQtyCount = parsedQty > 0 && Number.isFinite(parsedQty) ? parsedQty : 0;
+  const estimatedTotal = displayQtyCount * currentPrice;
 
   const handleQuantityChange = (val) => {
     setErrorMessage(null);
-    const num = parseInt(val, 10);
-    if (isNaN(num)) {
-      setQuantity('');
-    } else {
-      let target = Math.max(1, num);
+    if (typeof val === 'number') {
+      let target = Math.max(1, Math.trunc(val));
       if (!isBuy && ownedQuantity > 0 && target > ownedQuantity) {
         target = ownedQuantity;
       }
       setQuantity(target);
+      return;
     }
+
+    const raw = String(val);
+    if (raw === '') {
+      setQuantity('');
+      return;
+    }
+
+    // Preserve typed numeric input without silently truncating decimals like 1.5 -> 1
+    setQuantity(raw);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!numQuantity || numQuantity <= 0) {
-      setErrorMessage('Please enter a positive order quantity (minimum 1 share).');
+    if (quantity === '' || Number.isNaN(parsedQty)) {
+      setErrorMessage('Please enter a valid number of shares.');
+      return;
+    }
+    if (!Number.isInteger(parsedQty)) {
+      setErrorMessage('Quantity must be a whole number; fractional shares are not supported.');
+      return;
+    }
+    if (parsedQty <= 0) {
+      setErrorMessage('Please enter at least 1 share.');
       return;
     }
     if (isBuy && estimatedTotal > accountBalance) {
-      setErrorMessage(`Insufficient funds. Required: ${formatCurrency(estimatedTotal)}, Available: ${formatCurrency(accountBalance)}.`);
+      setErrorMessage(`Not enough demo cash. Needed: ${formatCurrency(estimatedTotal)}, Available: ${formatCurrency(accountBalance)}.`);
       return;
     }
     if (!isBuy && ownedQuantity === 0) {
-      setErrorMessage("You don't own this stock yet. Buy shares before placing a sell order.");
+      setErrorMessage(`You don't own shares of ${companyDisplayName} yet. Buy shares before selling.`);
       return;
     }
-    if (!isBuy && numQuantity > ownedQuantity) {
-      setErrorMessage(`Overselling error. You hold ${ownedQuantity} shares of ${stock.symbol}, cannot sell ${numQuantity}.`);
+    if (!isBuy && parsedQty > ownedQuantity) {
+      setErrorMessage(`You only own ${ownedQuantity} shares of ${companyDisplayName} and cannot sell ${parsedQty}.`);
       return;
     }
 
@@ -89,12 +120,12 @@ export function BuySellModal({
         price: currentPrice,
         total: estimatedTotal,
         symbol: stock.symbol,
-        companyName: stock.companyName,
+        companyName: companyDisplayName,
         profitLoss: tradeResult?.profitLoss ?? null
       });
       if (onTradeSuccess) onTradeSuccess();
     } catch (err) {
-      setErrorMessage(err.message || 'Execution error during simulated trade');
+      setErrorMessage(err.message || 'Could not complete demo trade');
     } finally {
       setLoading(false);
     }
@@ -150,7 +181,7 @@ export function BuySellModal({
             fontSize: '0.6875rem', fontWeight: 900, letterSpacing: '0.12em',
             color: isBuyConfirm ? '#22C55E' : '#EF4444', textTransform: 'uppercase', marginBottom: '6px'
           }}>
-            ✓ SIMULATED ORDER EXECUTED
+            ✓ DEMO ORDER COMPLETED
           </div>
           <h2 style={{ fontSize: '1.625rem', fontWeight: 900, color: '#ffffff', letterSpacing: '-0.03em', marginBottom: '22px' }}>
             {isBuyConfirm ? 'Purchase Complete' : 'Sale Complete'}
@@ -165,15 +196,15 @@ export function BuySellModal({
             marginBottom: '24px',
             textAlign: 'left'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                 <StockLogo symbol={symbol} size={38} />
-                <div>
-                  <div className="mono" style={{ fontSize: '1.125rem', fontWeight: 900, color: '#ffffff' }}>
-                    {symbol}
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '1rem', fontWeight: 800, color: '#ffffff', lineHeight: 1.25 }}>
+                    {companyName}
                   </div>
-                  <div style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)', marginTop: '1px' }}>
-                    {qty} {qty === 1 ? 'share' : 'shares'} × {formatCurrency(price)}
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                    <span className="mono">{symbol}</span> · {qty} {qty === 1 ? 'share' : 'shares'} × {formatCurrency(price)}
                   </div>
                 </div>
               </div>
@@ -185,7 +216,7 @@ export function BuySellModal({
             <div style={{ borderTop: '1px dashed var(--border-main)', paddingTop: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                  Total {isBuyConfirm ? 'Invested' : 'Received'}
+                  Total {isBuyConfirm ? 'Paid' : 'Received'}
                 </span>
                 <span className="mono" style={{ fontSize: '1.375rem', fontWeight: 900, color: isBuyConfirm ? '#22C55E' : '#F59E0B' }}>
                   {formatCurrency(total)}
@@ -194,7 +225,7 @@ export function BuySellModal({
 
               {hasPnl && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
-                  <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Realized P/L</span>
+                  <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Profit / Loss from Completed Trade</span>
                   <span className="mono" style={{
                     fontSize: '1rem', fontWeight: 800,
                     color: profitLoss > 0 ? '#22C55E' : profitLoss < 0 ? '#EF4444' : 'var(--text-secondary)'
@@ -210,6 +241,7 @@ export function BuySellModal({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <button
               id="continue-trading-btn"
+              type="button"
               className="btn btn-secondary"
               onClick={onClose}
               style={{ fontWeight: 700, padding: '12px' }}
@@ -218,10 +250,13 @@ export function BuySellModal({
             </button>
             <button
               id="view-portfolio-btn"
+              type="button"
               className="btn btn-primary"
               onClick={() => {
                 onClose();
-                if (window.__navigate) window.__navigate('portfolio');
+                if (onNavigate) {
+                  onNavigate('portfolio');
+                }
               }}
               style={{ fontWeight: 800, padding: '12px' }}
             >
@@ -261,12 +296,15 @@ export function BuySellModal({
       >
         {/* Modal Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
             <StockLogo symbol={stock.symbol} size={42} />
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span className="mono" style={{ fontWeight: 900, fontSize: '1.125rem', color: '#ffffff' }}>
-                  {stock.symbol}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 800, fontSize: '1.0625rem', color: '#ffffff', lineHeight: 1.25 }}>
+                {companyDisplayName}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '3px', flexWrap: 'wrap' }}>
+                <span className="mono" style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                  {stock.symbol} · {meta.exchange}
                 </span>
                 <span style={{
                   fontSize: '0.6875rem',
@@ -276,15 +314,13 @@ export function BuySellModal({
                   color: meta.region === 'India' ? '#F59E0B' : '#60A5FA',
                   fontWeight: 700
                 }}>
-                  {meta.flag} {meta.region}
+                  {meta.flag} {meta.region === 'Global' ? 'International' : meta.region}
                 </span>
-              </div>
-              <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-secondary)', marginTop: '2px' }}>
-                {stock.companyName}
               </div>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             style={{
               border: 'none', background: 'transparent', color: 'var(--text-tertiary)',
@@ -292,6 +328,7 @@ export function BuySellModal({
               display: 'flex', alignItems: 'center'
             }}
             title="Close"
+            aria-label="Close modal"
           >
             <X size={18} />
           </button>
@@ -314,10 +351,14 @@ export function BuySellModal({
                 <button
                   key={m}
                   type="button"
+                  disabled={sellDisabled}
                   onClick={() => {
                     if (!sellDisabled) {
                       setMode(m);
                       setErrorMessage(null);
+                      if (m === 'SELL' && ownedQuantity > 0 && numQuantity > ownedQuantity) {
+                        setQuantity(ownedQuantity);
+                      }
                     }
                   }}
                   style={{
@@ -364,7 +405,7 @@ export function BuySellModal({
           }}>
             <div>
               <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
-                Simulated Price
+                Demo Stock Price
               </span>
               <div className="mono" style={{ fontSize: '1.125rem', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>
                 {formatCurrency(currentPrice)}
@@ -372,7 +413,7 @@ export function BuySellModal({
             </div>
             <div style={{ textAlign: 'right' }}>
               <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
-                {isBuy ? 'Available Demo Cash' : 'Owned Quantity'}
+                {isBuy ? 'Available Demo Cash' : 'Shares You Own'}
               </span>
               <div className="mono" style={{ fontSize: '1rem', fontWeight: 800, color: isBuy ? 'var(--profit-text)' : '#ffffff', marginTop: '2px' }}>
                 {isBuy ? formatCurrency(accountBalance) : `${ownedQuantity} Shares`}
@@ -384,7 +425,7 @@ export function BuySellModal({
           <div style={{ marginBottom: '18px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
               <label htmlFor="order-quantity" style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                Order Quantity (Shares)
+                Number of Shares
               </label>
               {!isBuy && ownedQuantity > 0 && (
                 <button
@@ -404,6 +445,7 @@ export function BuySellModal({
                 type="button"
                 className="btn btn-secondary"
                 style={{ width: '42px', padding: 0, fontSize: '1.125rem', fontWeight: 700 }}
+                disabled={numQuantity <= 1 || loading}
                 onClick={() => handleQuantityChange(Math.max(1, numQuantity - 1))}
                 aria-label="Decrease quantity"
               >
@@ -429,6 +471,7 @@ export function BuySellModal({
                 type="button"
                 className="btn btn-secondary"
                 style={{ width: '42px', padding: 0, fontSize: '1.125rem', fontWeight: 700 }}
+                disabled={(!isBuy && ownedQuantity > 0 && numQuantity >= ownedQuantity) || loading}
                 onClick={() => handleQuantityChange(numQuantity + 1)}
                 aria-label="Increase quantity"
               >
@@ -477,7 +520,9 @@ export function BuySellModal({
             >
               {loading ? (
                 <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Processing...</>
-              ) : isBuy ? `Confirm Buy ${numQuantity} ${stock.symbol}` : `Confirm Sell ${numQuantity} ${stock.symbol}`}
+              ) : isBuy
+                ? `Buy ${numQuantity} ${numQuantity === 1 ? 'Share' : 'Shares'}`
+                : `Sell ${numQuantity} ${numQuantity === 1 ? 'Share' : 'Shares'}`}
             </button>
           </div>
         </form>

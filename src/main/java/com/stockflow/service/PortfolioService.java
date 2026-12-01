@@ -5,10 +5,15 @@ import com.stockflow.model.Portfolio;
 import com.stockflow.model.Stock;
 import com.stockflow.repository.PortfolioRepository;
 import com.stockflow.repository.StockRepository;
+import com.stockflow.util.MoneyUtils;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PortfolioService {
@@ -22,24 +27,28 @@ public class PortfolioService {
     }
 
     /**
-     * Retrieve all current stock holdings with live calculations:
+     * Retrieve all current stock holdings with calculated valuation and unrealized P/L:
      * currentValue = currentPrice * quantity
      * unrealizedProfitLoss = (currentPrice - averageBuyPrice) * quantity
      */
+    @Transactional(readOnly = true)
     public List<PortfolioResponse> getAllHoldings() {
         List<Portfolio> holdings = portfolioRepository.findAll();
-        List<PortfolioResponse> responseList = new ArrayList<>();
+        Map<String, BigDecimal> pricesBySymbol = stockRepository.findAll().stream()
+                .collect(Collectors.toMap(Stock::getSymbol, Stock::getCurrentPrice, (first, second) -> first));
 
+        List<PortfolioResponse> responseList = new ArrayList<>();
         for (Portfolio holding : holdings) {
-            Optional<Stock> stockOpt = stockRepository.findBySymbol(holding.getSymbol());
-            double currentPrice = stockOpt.map(Stock::getCurrentPrice).orElse(holding.getAverageBuyPrice());
-            double currentValue = currentPrice * holding.getQuantity();
-            double unrealizedProfitLoss = (currentPrice - holding.getAverageBuyPrice()) * holding.getQuantity();
+            BigDecimal avgBuyPrice = MoneyUtils.scaleAvgPrice(holding.getAverageBuyPrice());
+            BigDecimal rawPrice = pricesBySymbol.getOrDefault(holding.getSymbol(), avgBuyPrice);
+            BigDecimal currentPrice = MoneyUtils.scaleMoney(rawPrice);
+            BigDecimal currentValue = MoneyUtils.multiplyMoney(currentPrice, holding.getQuantity());
+            BigDecimal unrealizedProfitLoss = MoneyUtils.computeProfitLoss(currentPrice, avgBuyPrice, holding.getQuantity());
 
             responseList.add(new PortfolioResponse(
                 holding.getSymbol(),
                 holding.getQuantity(),
-                holding.getAverageBuyPrice(),
+                avgBuyPrice,
                 currentPrice,
                 currentValue,
                 unrealizedProfitLoss

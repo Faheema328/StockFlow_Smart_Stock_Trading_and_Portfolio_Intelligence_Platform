@@ -1,11 +1,12 @@
 import React from 'react';
 import { PieChart } from 'lucide-react';
 import { StockLogo } from '../StockLogo';
-import { formatCurrency, formatPercent } from '../../utils/formatters';
+import { formatCurrency } from '../../utils/formatters';
+import { getStockMetadata, getCompanyDisplayName } from '../../utils/stockMetadata';
 
 const SEGMENT_COLORS = [
-  '#F59E0B', // Amber / Orange
-  '#A78BFA', // Purple
+  '#F59E0B', // Amber
+  '#A78BFA', // Violet
   '#22C55E', // Green
   '#3B82F6', // Blue
   '#EC4899', // Pink
@@ -29,54 +30,56 @@ export function PortfolioAllocation({ portfolio = [], stocks = [] }) {
   const sortedHoldings = [...portfolio].sort((a, b) => (b.currentValue || 0) - (a.currentValue || 0));
 
   return (
-    <div className="card card-neon-purple" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div className="card pf-panel-violet" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h3 style={{ fontSize: '1.0625rem', fontWeight: 700, color: '#ffffff' }}>
-            Asset Allocation
+          <h3 className="pf-heading-violet-blue" style={{ fontSize: '1.125rem', fontWeight: 800 }}>
+            Investment Breakdown
           </h3>
-          <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-            Portfolio weight distribution across active holdings
+          <p style={{ fontSize: '0.8125rem', color: '#CBD5E1', marginTop: '2px' }}>
+            How your money is divided across the companies you own
           </p>
         </div>
         <div style={{
-          width: '32px',
-          height: '32px',
-          borderRadius: '8px',
-          backgroundColor: 'rgba(167, 139, 250, 0.12)',
-          border: '1px solid rgba(167, 139, 250, 0.35)',
+          width: '36px',
+          height: '36px',
+          borderRadius: '9px',
+          backgroundColor: 'rgba(167, 139, 250, 0.18)',
+          border: '1px solid rgba(196, 181, 253, 0.5)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: 'var(--accent-purple)',
-          boxShadow: '0 0 10px rgba(167, 139, 250, 0.2)'
+          color: '#C4B5FD',
+          boxShadow: '0 0 14px rgba(167, 139, 250, 0.28)'
         }}>
-          <PieChart size={16} />
+          <PieChart size={17} />
         </div>
       </div>
 
-      {/* Segmented Distribution Bar */}
+      {/* Vibrant Segmented Distribution Bar */}
       <div style={{
-        height: '10px',
+        height: '12px',
         width: '100%',
         borderRadius: 'var(--radius-full)',
-        backgroundColor: 'rgba(255, 255, 255, 0.04)',
+        backgroundColor: 'rgba(255, 255, 255, 0.06)',
         display: 'flex',
         overflow: 'hidden',
-        border: '1px solid var(--border-main)',
-        boxShadow: '0 0 16px rgba(0, 0, 0, 0.5)'
+        border: '1px solid rgba(167, 139, 250, 0.35)',
+        boxShadow: '0 4px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(167, 139, 250, 0.18)'
       }}>
         {sortedHoldings.map((item, idx) => {
           const pct = totalValue > 0 ? (item.currentValue / totalValue) * 100 : 0;
           const color = SEGMENT_COLORS[idx % SEGMENT_COLORS.length];
+          const companyName = getCompanyDisplayName(item.symbol, companyMap[item.symbol]);
           return (
             <div
               key={item.symbol}
-              title={`${item.symbol}: ${pct.toFixed(1)}%`}
+              title={`${companyName} (${item.symbol}): ${pct.toFixed(1)}%`}
               style={{
                 width: `${pct}%`,
-                backgroundColor: color,
-                boxShadow: `0 0 8px ${color}88`,
+                background: `linear-gradient(180deg, ${color} 0%, ${color}CC 100%)`,
+                boxShadow: `0 0 12px ${color}`,
+                borderRight: idx < sortedHoldings.length - 1 ? '1px solid rgba(6, 6, 8, 0.6)' : 'none',
                 transition: 'width 0.4s cubic-bezier(0.16, 1, 0.3, 1)'
               }}
             />
@@ -84,33 +87,59 @@ export function PortfolioAllocation({ portfolio = [], stocks = [] }) {
         })}
       </div>
 
-      {/* Allocation List with StockLogos */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      {/* Allocation List with Framed Logos & Interactive Hover */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {sortedHoldings.map((item, idx) => {
           const pct = totalValue > 0 ? (item.currentValue / totalValue) * 100 : 0;
-          const companyName = companyMap[item.symbol] || item.symbol;
+          const companyName = getCompanyDisplayName(item.symbol, companyMap[item.symbol]);
+          const meta = getStockMetadata(item.symbol);
           const color = SEGMENT_COLORS[idx % SEGMENT_COLORS.length];
 
           return (
-            <div key={item.symbol} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <StockLogo symbol={item.symbol} size={24} />
-                  <div>
-                    <span className="mono" style={{ fontWeight: 800, fontSize: '0.875rem', color: '#ffffff' }}>
-                      {item.symbol}
-                    </span>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginLeft: '6px' }}>
+            <div key={item.symbol} className="pf-alloc-row" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                  <div style={{
+                    padding: '2px',
+                    borderRadius: '9px',
+                    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                    border: `1px solid ${color}66`,
+                    boxShadow: `0 2px 8px rgba(0, 0, 0, 0.5), 0 0 8px ${color}25`,
+                    display: 'inline-flex',
+                    flexShrink: 0
+                  }}>
+                    <StockLogo symbol={item.symbol} size={26} />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="tbl-company-name" style={{ fontSize: '0.875rem' }}>
                       {companyName}
-                    </span>
+                    </div>
+                    <div style={{ marginTop: '2px' }}>
+                      <span className="mono tbl-ticker">{item.symbol}</span>
+                      <span className="tbl-exchange"> · {meta.exchange}</span>
+                    </div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
-                  <span className="mono" style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                  <span className="mono tbl-value" style={{ fontSize: '0.84375rem' }}>
                     {formatCurrency(item.currentValue)}
                   </span>
-                  <span className="mono" style={{ fontWeight: 800, fontSize: '0.875rem', color: '#ffffff', width: '56px', textAlign: 'right' }}>
+                  <span
+                    className="mono"
+                    style={{
+                      fontWeight: 800,
+                      fontSize: '0.8125rem',
+                      color: '#ffffff',
+                      backgroundColor: `${color}22`,
+                      border: `1px solid ${color}66`,
+                      borderRadius: 'var(--radius-full)',
+                      padding: '2px 9px',
+                      minWidth: '58px',
+                      textAlign: 'center',
+                      boxShadow: `0 0 8px ${color}25`
+                    }}
+                  >
                     {pct.toFixed(1)}%
                   </span>
                 </div>
@@ -118,10 +147,10 @@ export function PortfolioAllocation({ portfolio = [], stocks = [] }) {
 
               {/* Individual Bar Indicator */}
               <div style={{
-                height: '4px',
+                height: '5px',
                 width: '100%',
                 borderRadius: 'var(--radius-full)',
-                backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                backgroundColor: 'rgba(255, 255, 255, 0.06)',
                 overflow: 'hidden'
               }}>
                 <div style={{
@@ -129,7 +158,7 @@ export function PortfolioAllocation({ portfolio = [], stocks = [] }) {
                   width: `${pct}%`,
                   backgroundColor: color,
                   borderRadius: 'var(--radius-full)',
-                  boxShadow: `0 0 6px ${color}66`
+                  boxShadow: `0 0 8px ${color}88`
                 }} />
               </div>
             </div>

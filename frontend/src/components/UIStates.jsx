@@ -53,7 +53,7 @@ export function EmptyState({ title = 'No data available', message = 'No records 
       <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#ffffff', marginBottom: '4px' }}>{title}</h3>
       <p style={{ fontSize: '0.84375rem', color: 'var(--text-secondary)', maxWidth: '380px', marginBottom: actionText ? '16px' : '0' }}>{message}</p>
       {actionText && (
-        <button className="btn btn-primary" onClick={onAction} style={{ marginTop: '14px' }}>
+        <button type="button" className="btn btn-primary" onClick={onAction} style={{ marginTop: '14px' }}>
           {actionText}
         </button>
       )}
@@ -83,6 +83,7 @@ export function ErrorState({ message = 'Failed to load data from backend server.
       </div>
       {onRetry && (
         <button
+          type="button"
           className="btn btn-secondary"
           style={{ border: '1px solid var(--loss-border)', color: '#EF4444', backgroundColor: 'rgba(239, 68, 68, 0.1)' }}
           onClick={onRetry}

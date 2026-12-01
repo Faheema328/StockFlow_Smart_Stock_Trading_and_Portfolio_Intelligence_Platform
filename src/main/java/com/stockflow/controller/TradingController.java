@@ -5,10 +5,10 @@ import com.stockflow.dto.TradeResponse;
 import com.stockflow.model.Trade;
 import com.stockflow.model.UserAccount;
 import com.stockflow.service.TradingService;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/trades")
-@CrossOrigin(origins = "*")
 public class TradingController {
 
     private final TradingService tradingService;
@@ -51,7 +50,7 @@ public class TradingController {
      * POST /api/trades/buy
      */
     @PostMapping("/buy")
-    public ResponseEntity<TradeResponse> buyStock(@RequestBody TradeRequest request) {
+    public ResponseEntity<TradeResponse> buyStock(@Valid @RequestBody TradeRequest request) {
         TradeResponse response = tradingService.buyStock(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
@@ -61,7 +60,7 @@ public class TradingController {
      * POST /api/trades/sell
      */
     @PostMapping("/sell")
-    public ResponseEntity<TradeResponse> sellStock(@RequestBody TradeRequest request) {
+    public ResponseEntity<TradeResponse> sellStock(@Valid @RequestBody TradeRequest request) {
         TradeResponse response = tradingService.sellStock(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

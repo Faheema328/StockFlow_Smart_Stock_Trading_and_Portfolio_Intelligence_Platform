@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "stocks")
@@ -21,13 +22,13 @@ public class Stock {
     @Column(nullable = false)
     private String companyName;
 
-    @Column(nullable = false)
-    private Double currentPrice;
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal currentPrice;
 
     public Stock() {
     }
 
-    public Stock(String symbol, String companyName, Double currentPrice) {
+    public Stock(String symbol, String companyName, BigDecimal currentPrice) {
         this.symbol = symbol;
         this.companyName = companyName;
         this.currentPrice = currentPrice;
@@ -57,11 +58,11 @@ public class Stock {
         this.companyName = companyName;
     }
 
-    public Double getCurrentPrice() {
+    public BigDecimal getCurrentPrice() {
         return currentPrice;
     }
 
-    public void setCurrentPrice(Double currentPrice) {
+    public void setCurrentPrice(BigDecimal currentPrice) {
         this.currentPrice = currentPrice;
     }
 }

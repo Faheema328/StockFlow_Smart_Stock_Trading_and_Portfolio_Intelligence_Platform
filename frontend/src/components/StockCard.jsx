@@ -2,16 +2,17 @@ import React from 'react';
 import { Plus, Minus, TrendingUp } from 'lucide-react';
 import { StockLogo } from './StockLogo';
 import { formatCurrency } from '../utils/formatters';
-import { getStockMetadata } from '../utils/stockMetadata';
+import { getStockMetadata, getCompanyDisplayName } from '../utils/stockMetadata';
 
 export function StockCard({ stock, ownedQuantity = 0, onBuy, onSell }) {
   const isOwned = ownedQuantity > 0;
   const holdingValuation = isOwned ? ownedQuantity * stock.currentPrice : 0;
   const meta = getStockMetadata(stock.symbol);
+  const companyName = getCompanyDisplayName(stock.symbol, stock.companyName);
 
   return (
     <div
-      className="card stock-card-3d"
+      className={`card stock-card-3d ${isOwned ? 'card-neon-amber' : meta.region === 'Global' ? 'card-neon-blue' : ''}`}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -19,27 +20,35 @@ export function StockCard({ stock, ownedQuantity = 0, onBuy, onSell }) {
         gap: '14px',
         height: '100%',
         padding: '18px 20px',
-        border: isOwned ? '1px solid rgba(245, 158, 11, 0.45)' : '1px solid var(--border-main)',
-        boxShadow: isOwned ? '0 4px 16px rgba(0,0,0,0.6), 0 0 12px rgba(245, 158, 11, 0.14)' : 'var(--shadow-sm)',
+        border: isOwned
+          ? '1px solid rgba(245, 158, 11, 0.45)'
+          : meta.region === 'India'
+            ? '1px solid rgba(245, 158, 11, 0.2)'
+            : '1px solid rgba(59, 130, 246, 0.24)',
+        boxShadow: isOwned
+          ? '0 4px 16px rgba(0,0,0,0.6), 0 0 12px rgba(245, 158, 11, 0.14)'
+          : meta.region === 'Global'
+            ? '0 4px 14px rgba(0,0,0,0.55), 0 0 10px rgba(59, 130, 246, 0.08)'
+            : 'var(--shadow-sm)',
         position: 'relative'
       }}
     >
-      {/* Top Header: Logo + Symbol + Company + Ownership/Region Badge */}
+      {/* Top Header: Logo + Company Name (Primary) + Ticker/Exchange (Secondary) + Region Badge */}
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
         <StockLogo symbol={stock.symbol} size={40} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          {/* Symbol & Country/Region Badge */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+          {/* Top metadata row: Exchange + Region / Flag Badge */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '3px' }}>
             <span
               className="mono"
               style={{
-                fontSize: '1rem',
-                fontWeight: 900,
-                color: '#ffffff',
-                letterSpacing: '0.02em'
+                fontSize: '0.71875rem',
+                fontWeight: 700,
+                color: 'var(--text-secondary)',
+                letterSpacing: '0.03em'
               }}
             >
-              {stock.symbol}
+              {stock.symbol} · {meta.exchange}
             </span>
 
             {/* Region / Flag Badge */}
@@ -56,30 +65,31 @@ export function StockCard({ stock, ownedQuantity = 0, onBuy, onSell }) {
                 alignItems: 'center',
                 gap: '4px',
                 letterSpacing: '0.02em',
-                marginRight: '28px' // Leave space for watchlist star button
+                marginRight: '28px', // Leave space for watchlist star button
+                flexShrink: 0
               }}
-              title={`${meta.country} (${meta.region})`}
+              title={`${meta.country} (${meta.exchange})`}
             >
               <span>{meta.flag}</span>
-              <span>{meta.region}</span>
+              <span>{meta.region === 'Global' ? 'International' : meta.region}</span>
             </span>
           </div>
 
-          {/* Company Name */}
+          {/* Primary Company Name */}
           <h3
             style={{
-              fontSize: '0.8125rem',
-              fontWeight: 500,
-              color: 'var(--text-secondary)',
+              fontSize: '0.9375rem',
+              fontWeight: 800,
+              color: '#ffffff',
               lineHeight: 1.3,
-              marginTop: '2px',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis'
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden'
             }}
-            title={stock.companyName}
+            title={`${companyName} (${stock.symbol})`}
           >
-            {stock.companyName}
+            {companyName}
           </h3>
 
           {/* Category Subtext */}
@@ -89,7 +99,7 @@ export function StockCard({ stock, ownedQuantity = 0, onBuy, onSell }) {
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
-            marginTop: '1px'
+            marginTop: '3px'
           }}>
             {meta.category}
           </div>
@@ -98,7 +108,7 @@ export function StockCard({ stock, ownedQuantity = 0, onBuy, onSell }) {
 
       {/* Bottom Area: Price & Action Buttons */}
       <div>
-        {/* Simulated Price - Dominant & Clear */}
+        {/* Demo Stock Price */}
         <div
           style={{
             marginBottom: '12px',
@@ -110,7 +120,7 @@ export function StockCard({ stock, ownedQuantity = 0, onBuy, onSell }) {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
-              Simulated Price
+              Demo Stock Price
             </span>
             <TrendingUp size={13} color="var(--accent-orange)" />
           </div>
@@ -120,14 +130,15 @@ export function StockCard({ stock, ownedQuantity = 0, onBuy, onSell }) {
           {/* Ownership Subtext */}
           <div style={{ fontSize: '0.6875rem', color: isOwned ? '#60A5FA' : 'var(--text-tertiary)', marginTop: '3px', fontWeight: isOwned ? 700 : 400 }}>
             {isOwned
-              ? `Holding: ${ownedQuantity} shares (${formatCurrency(holdingValuation)})`
-              : 'No open position'}
+              ? `You own: ${ownedQuantity} ${ownedQuantity === 1 ? 'share' : 'shares'} (${formatCurrency(holdingValuation)})`
+              : 'Not owned yet'}
           </div>
         </div>
 
         {/* Action Buttons: Distinct BUY (Green) and SELL (Red) */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
           <button
+            type="button"
             className="btn btn-buy"
             style={{ width: '100%', padding: '9px 12px', fontSize: '0.8125rem' }}
             onClick={(e) => {
@@ -138,6 +149,7 @@ export function StockCard({ stock, ownedQuantity = 0, onBuy, onSell }) {
             <Plus size={14} /> Buy
           </button>
           <button
+            type="button"
             className="btn btn-sell"
             style={{
               width: '100%',
@@ -153,7 +165,7 @@ export function StockCard({ stock, ownedQuantity = 0, onBuy, onSell }) {
                 onSell(stock);
               }
             }}
-            title={!isOwned ? "You don't own this stock yet. Buy shares before placing a sell order." : `Sell shares of ${stock.symbol}`}
+            title={!isOwned ? `You don't own shares of ${companyName} yet. Buy shares first to sell.` : `Sell shares of ${companyName}`}
           >
             <Minus size={14} /> Sell
           </button>

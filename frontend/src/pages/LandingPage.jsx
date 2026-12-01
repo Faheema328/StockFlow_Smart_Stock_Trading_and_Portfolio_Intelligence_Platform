@@ -1,434 +1,249 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { TrendingUp, PieChart, Activity, ShoppingCart, ArrowRight, CheckCircle2, Layers, DollarSign, Sparkles, Cpu, Server, Database, ShieldCheck, Terminal as TermIcon, Code2 } from 'lucide-react';
-import { StockLogo } from '../components/StockLogo';
+import React from 'react';
+import {
+  TrendingUp,
+  PieChart,
+  Activity,
+  ShoppingCart,
+  ArrowRight,
+  CheckCircle2,
+  Code2,
+  ShieldCheck
+} from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 
-const sampleStocks = [
-  { symbol: 'TCS', name: 'Tata Consultancy Services', price: 3500.00, change: '+1.8%', up: true },
-  { symbol: 'NVDA', name: 'NVIDIA Corporation', price: 12500.00, change: '+3.4%', up: true },
-  { symbol: 'RELIANCE', name: 'Reliance Industries', price: 2500.00, change: '+1.2%', up: true },
-  { symbol: 'AAPL', name: 'Apple Inc.', price: 18500.00, change: '+1.6%', up: true },
-  { symbol: 'INFOSYS', name: 'Infosys Ltd.', price: 1500.00, change: '+0.9%', up: true },
-  { symbol: 'MSFT', name: 'Microsoft Corporation', price: 34500.00, change: '+2.1%', up: true },
-];
-
-const TERMINAL_LINES = [
-  { delay: 0,    prefix: '$',      text: 'stockflow init --mode simulation',                      color: '#F59E0B' },
-  { delay: 400,  prefix: '●',      text: 'Core Java 21 / Spring Boot trading engine initialized', color: '#22C55E' },
-  { delay: 800,  prefix: '●',      text: 'In-memory simulated market connected (H2 Database)',    color: '#3B82F6' },
-  { delay: 1200, prefix: '●',      text: '60 simulated equities loaded (30 Indian + 30 Global)',  color: '#22C55E' },
-  { delay: 1600, prefix: '●',      text: 'Portfolio valuation & weighted avg cost basis ready',    color: '#A78BFA' },
-  { delay: 2000, prefix: '→',      text: '₹50,000.00 demo capital allocated',                      color: '#EC4899' },
-  { delay: 2400, prefix: 'ready',  text: 'StockFlow simulated terminal LIVE — 27 tests passing',  color: '#F59E0B' },
-];
-
-function Terminal() {
-  const [visibleLines, setVisibleLines] = useState([]);
-  const listRef = useRef(null);
-
-  useEffect(() => {
-    const timers = TERMINAL_LINES.map((line, i) =>
-      setTimeout(() => {
-        setVisibleLines(prev => [...prev, i]);
-      }, line.delay)
-    );
-    return () => timers.forEach(clearTimeout);
-  }, []);
-
-  useEffect(() => {
-    if (listRef.current) {
-      listRef.current.scrollTop = listRef.current.scrollHeight;
-    }
-  }, [visibleLines]);
-
-  return (
-    <div style={{
-      backgroundColor: '#07080B',
-      border: '1px solid rgba(245, 158, 11, 0.25)',
-      borderRadius: 'var(--radius-md)',
-      overflow: 'hidden',
-      fontFamily: 'var(--font-mono)',
-      fontSize: '0.8125rem',
-      boxShadow: '0 12px 28px rgba(0,0,0,0.8), 0 0 16px rgba(245, 158, 11, 0.12)'
-    }}>
-      {/* Terminal Header */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: '8px',
-        padding: '10px 16px',
-        backgroundColor: '#0D0E14',
-        borderBottom: '1px solid var(--border-subtle)'
-      }}>
-        <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#EF4444' }} />
-        <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#F59E0B' }} />
-        <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#22C55E' }} />
-        <span style={{ marginLeft: '8px', fontSize: '0.6875rem', color: 'var(--text-tertiary)', fontWeight: 600 }}>
-          stockflow — simulation@terminal
-        </span>
-      </div>
-
-      {/* Terminal Body */}
-      <div ref={listRef} style={{ padding: '16px', minHeight: '170px', maxHeight: '200px', overflowY: 'auto' }}>
-        {TERMINAL_LINES.map((line, i) => (
-          <div
-            key={i}
-            style={{
-              display: 'flex', gap: '10px', marginBottom: '6px',
-              opacity: visibleLines.includes(i) ? 1 : 0,
-              transform: visibleLines.includes(i) ? 'translateY(0)' : 'translateY(4px)',
-              transition: 'opacity 0.25s ease, transform 0.25s ease'
-            }}
-          >
-            <span style={{ color: line.color, fontWeight: 700, minWidth: '40px', flexShrink: 0 }}>{line.prefix}</span>
-            <span style={{ color: '#E2E8F0' }}>{line.text}</span>
-          </div>
-        ))}
-        {visibleLines.length === TERMINAL_LINES.length && (
-          <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
-            <span style={{ color: '#F59E0B' }}>$</span>
-            <span style={{ color: '#E2E8F0' }}>ready for orders<span style={{ animation: 'blink 1.1s step-end infinite', color: '#F59E0B' }}>_</span></span>
-          </div>
-        )}
-      </div>
-      <style>{`@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }`}</style>
-    </div>
-  );
-}
-
-const STEPS = [
+const WORKFLOW_STEPS = [
   {
     icon: TrendingUp,
     step: '01',
-    title: 'Explore',
+    title: 'Explore Companies',
     color: '#3B82F6',
     colorBg: 'rgba(59, 130, 246, 0.12)',
     colorBdr: 'rgba(59, 130, 246, 0.35)',
     glow: '0 0 16px rgba(59, 130, 246, 0.25)',
-    desc: 'Browse 60 simulated equities (30 top Indian leaders and 30 Global megacaps). Filter by region and star favorites to your personal watchlist.'
+    desc: 'Browse leading Indian and international companies, filter by region, and save favorites to your watchlist.'
   },
   {
     icon: ShoppingCart,
     step: '02',
-    title: 'Trade',
+    title: 'Place Demo Orders',
     color: '#22C55E',
     colorBg: 'rgba(34, 197, 94, 0.12)',
     colorBdr: 'rgba(34, 197, 94, 0.35)',
     glow: '0 0 16px rgba(34, 197, 94, 0.25)',
-    desc: 'Execute instant buy and sell orders with ₹50,000 demo capital. Experience transactional trade receipts in real time.'
+    desc: 'Buy and sell shares instantly using practice money with automatic balance and share checks.'
   },
   {
     icon: PieChart,
     step: '03',
-    title: 'Track',
+    title: 'Track Your Investments',
     color: '#F59E0B',
     colorBg: 'rgba(245, 158, 11, 0.12)',
     colorBdr: 'rgba(245, 158, 11, 0.35)',
     glow: '0 0 16px rgba(245, 158, 11, 0.25)',
-    desc: 'Monitor active holdings, weighted average cost basis, portfolio valuation, and unrealized profit & loss.'
+    desc: 'See the companies you own, average purchase price, and your current estimated profit or loss.'
   },
   {
     icon: Activity,
     step: '04',
-    title: 'Analyze',
+    title: 'Review Performance',
     color: '#A78BFA',
     colorBg: 'rgba(167, 139, 250, 0.12)',
     colorBdr: 'rgba(167, 139, 250, 0.35)',
     glow: '0 0 16px rgba(167, 139, 250, 0.25)',
-    desc: 'Examine realized gains/losses from completed sales, asset allocation distribution, and complete trade audit trail.'
-  },
+    desc: 'Check how your money is divided across companies, completed trade results, and full order history.'
+  }
+];
+
+const TECH_STACK = [
+  { name: 'Java 21 & Spring Boot 3', role: 'Backend Trading Engine' },
+  { name: 'Spring Data JPA & H2', role: 'Database Storage' },
+  { name: 'React 18 & Vite', role: 'Web User Interface' },
+  { name: 'REST JSON API', role: 'Client–Server Communication' }
+];
+
+const PLATFORM_HIGHLIGHTS = [
+  'Automatic cash balance & share ownership checks',
+  'Weighted-average purchase price calculation',
+  'Clear estimated & completed profit or loss tracking',
+  'Automated backend JUnit & MockMvc test coverage'
 ];
 
 export function LandingPage({
   onEnterDashboard,
   onExploreMarket,
   accountBalance,
-  portfolio = [],
-  trades = [],
   stocks = [],
   systemStatus = 'checking'
 }) {
   const currentCash = accountBalance !== null ? accountBalance : 50000;
-  const portfolioVal = portfolio.reduce((a, i) => a + (i.currentValue || 0), 0);
-  const totalNetWorth = currentCash + portfolioVal;
+  const equityCount = stocks.length > 0 ? stocks.length : 50;
+
+  const isOperational = systemStatus === 'operational';
+  const isError = systemStatus === 'error';
+  const statusLabel = isOperational ? 'Operational' : isError ? 'Backend Offline' : 'Connecting...';
+  const statusColor = isOperational ? '#22C55E' : isError ? '#EF4444' : '#F59E0B';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '64px', paddingBottom: '40px' }}>
-
-      {/* ═══ SYSTEM HERO FIRST VIEWPORT ═══ */}
-      <div style={{ textAlign: 'center', paddingTop: '20px' }}>
-        {/* System Identifier Badges */}
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '22px' }}>
-          <span style={{
-            display: 'inline-flex', alignItems: 'center', gap: '8px',
-            padding: '5px 14px',
-            backgroundColor: 'rgba(245, 158, 11, 0.08)',
-            border: '1px solid rgba(245, 158, 11, 0.3)',
-            borderRadius: 'var(--radius-full)',
-            fontSize: '0.71875rem', fontWeight: 800, letterSpacing: '0.06em',
-            color: 'var(--accent-orange)', textTransform: 'uppercase'
-          }}>
-            <span style={{
-              width: '6px', height: '6px', borderRadius: '50%',
-              backgroundColor: '#22C55E',
-              boxShadow: '0 0 8px #22C55E'
-            }} />
-            Stock Trading Platform
-          </span>
-
-          <span style={{
-            display: 'inline-flex', alignItems: 'center', gap: '6px',
-            padding: '4px 10px',
-            backgroundColor: 'rgba(6, 182, 212, 0.08)',
-            border: '1px solid rgba(6, 182, 212, 0.3)',
-            borderRadius: 'var(--radius-full)',
-            fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.04em',
-            color: '#06B6D4'
-          }}>
-            PROTOTYPE V1.0
-          </span>
-        </div>
-
-        {/* Main Heading */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '72px', paddingBottom: '48px' }}>
+      {/* ═══ FOCUSED HERO SECTION WITH ORIGINAL MULTI-COLOUR GRADIENT ═══ */}
+      <section style={{
+        textAlign: 'center',
+        padding: '40px 16px 8px 16px',
+        maxWidth: '920px',
+        margin: '0 auto',
+        width: '100%'
+      }}>
         <h1 style={{
-          fontSize: 'clamp(2rem, 4.5vw, 3.25rem)',
+          fontSize: 'clamp(2.125rem, 4.6vw, 3.375rem)',
           fontWeight: 900,
           letterSpacing: '-0.035em',
           lineHeight: 1.18,
-          marginBottom: '18px',
           color: '#ffffff',
-          maxWidth: '960px',
-          margin: '0 auto 18px auto'
+          marginBottom: '18px'
         }}>
-          Stock Trading Platform –{' '}
-          <span style={{
-            background: 'linear-gradient(135deg, #F59E0B 0%, #FBBF24 50%, #38BDF8 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            display: 'inline'
-          }}>
-            Financial Portfolio Simulation Application
+          StockFlow –{' '}
+          <span
+            className="heading-gradient-hero"
+            style={{
+              background: 'linear-gradient(135deg, #F59E0B 0%, #FBBF24 50%, #38BDF8 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              display: 'inline'
+            }}
+          >
+            Simulated Stock Trading &amp; Portfolio Analytics
           </span>
         </h1>
 
-        {/* Short Supporting Line */}
         <p style={{
-          fontSize: '1.0625rem',
+          fontSize: 'clamp(1rem, 2vw, 1.0625rem)',
           color: 'var(--text-secondary)',
-          maxWidth: '680px',
+          maxWidth: '660px',
           margin: '0 auto 28px auto',
-          lineHeight: 1.6
+          lineHeight: 1.65
         }}>
-          Explore Indian and global equities, place simulated trades, manage positions, and analyze portfolio performance — with ₹50,000 demo capital.
+          Practice buying and selling shares of {equityCount} leading Indian and international companies, track your portfolio, and view profit or loss — with zero real financial risk.
         </p>
 
-        {/* Visually Prominent Live System Stat Callouts */}
+        {/* Primary & Secondary CTAs */}
+        <div style={{
+          display: 'flex',
+          gap: '16px',
+          justifyContent: 'center',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          marginBottom: '28px'
+        }}>
+          <button
+            id="start-trading-btn"
+            type="button"
+            className="btn btn-primary"
+            style={{
+              padding: '14px 34px',
+              fontSize: '0.96875rem',
+              fontWeight: 800,
+              borderRadius: 'var(--radius-md)'
+            }}
+            onClick={onEnterDashboard}
+          >
+            Start Trading <ArrowRight size={17} />
+          </button>
+
+          <button
+            id="explore-markets-btn"
+            type="button"
+            className="btn btn-secondary"
+            style={{
+              padding: '14px 28px',
+              fontSize: '0.96875rem',
+              fontWeight: 600,
+              borderRadius: 'var(--radius-md)',
+              borderColor: 'rgba(59, 130, 246, 0.35)',
+              color: '#93C5FD'
+            }}
+            onClick={onExploreMarket || onEnterDashboard}
+          >
+            Explore Companies
+          </button>
+        </div>
+
+        {/* Restored Colored System Callout Strip */}
         <div style={{
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
           gap: '16px',
           flexWrap: 'wrap',
-          marginBottom: '32px',
           padding: '10px 22px',
           backgroundColor: '#0F1015',
           border: '1px solid rgba(255, 255, 255, 0.12)',
           borderRadius: 'var(--radius-md)',
           boxShadow: '0 8px 24px rgba(0,0,0,0.6)'
         }}>
-          {/* ₹50,000 Demo Cash */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{
-              width: '8px', height: '8px', borderRadius: '50%',
-              backgroundColor: '#22C55E',
-              boxShadow: '0 0 10px #22C55E'
+              width: '7px', height: '7px', borderRadius: '50%',
+              backgroundColor: '#22C55E', boxShadow: '0 0 10px #22C55E'
             }} />
-            <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#9CA3AF' }}>Starting Capital:</span>
-            <span className="mono" style={{ fontSize: '0.9375rem', fontWeight: 800, color: '#22C55E', textShadow: '0 0 10px rgba(34,197,94,0.35)' }}>
+            <span className="mono" style={{ fontSize: '0.875rem', fontWeight: 800, color: '#22C55E', textShadow: '0 0 10px rgba(34,197,94,0.35)' }}>
               {formatCurrency(currentCash)} Demo Cash
             </span>
           </div>
 
-          <span style={{ color: 'rgba(255,255,255,0.2)' }}>|</span>
+          <span style={{ color: 'rgba(255,255,255,0.2)' }} aria-hidden="true">|</span>
 
-          {/* 60 Equities (30 Indian + 30 Global) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{
-              width: '8px', height: '8px', borderRadius: '50%',
-              backgroundColor: '#3B82F6',
-              boxShadow: '0 0 10px #3B82F6'
+              width: '7px', height: '7px', borderRadius: '50%',
+              backgroundColor: '#3B82F6', boxShadow: '0 0 10px #3B82F6'
             }} />
-            <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#9CA3AF' }}>Universe:</span>
-            <span className="mono" style={{ fontSize: '0.9375rem', fontWeight: 800, color: '#60A5FA' }}>
-              60 Equities (30 India · 30 Global)
+            <span className="mono" style={{ fontSize: '0.875rem', fontWeight: 800, color: '#60A5FA' }}>
+              {equityCount} Available Companies
             </span>
           </div>
 
-          <span style={{ color: 'rgba(255,255,255,0.2)' }}>|</span>
+          <span style={{ color: 'rgba(255,255,255,0.2)' }} aria-hidden="true">|</span>
 
-          {/* Simulation Mode */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{
-              width: '8px', height: '8px', borderRadius: '50%',
-              backgroundColor: '#A78BFA',
-              boxShadow: '0 0 10px #A78BFA'
+              width: '7px', height: '7px', borderRadius: '50%',
+              backgroundColor: '#A78BFA', boxShadow: '0 0 10px #A78BFA'
             }} />
-            <span style={{
-              fontSize: '0.8125rem', fontWeight: 800,
-              color: '#C084FC', letterSpacing: '0.04em'
-            }}>
-              Simulated Trading
+            <span style={{ fontSize: '0.84375rem', fontWeight: 800, color: '#C084FC', letterSpacing: '0.02em' }}>
+              Instant Demo Orders
             </span>
           </div>
         </div>
+      </section>
 
-        {/* Primary & Secondary Action CTAs */}
-        <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '40px' }}>
-          <button
-            id="enter-dashboard-btn"
-            className="btn btn-primary"
-            style={{ padding: '14px 36px', fontSize: '1rem', fontWeight: 800, borderRadius: 'var(--radius-md)' }}
-            onClick={onEnterDashboard}
-          >
-            Open Trading Terminal <ArrowRight size={18} />
-          </button>
-          <button
-            id="explore-market-btn"
-            className="btn btn-secondary"
-            style={{ padding: '14px 28px', fontSize: '1rem', fontWeight: 600, borderRadius: 'var(--radius-md)' }}
-            onClick={onExploreMarket || onEnterDashboard}
-          >
-            Explore 60 Equities
-          </button>
-        </div>
-
-        {/* ═══ 3D PERSPECTIVE FINANCIAL VISUALIZATION ═══ */}
-        <div style={{
-          maxWidth: '920px',
-          margin: '0 auto',
-          perspective: '1200px',
-          padding: '10px 0'
-        }}>
-          <div style={{
-            background: 'linear-gradient(135deg, rgba(20, 22, 30, 0.9) 0%, rgba(10, 11, 15, 0.95) 100%)',
-            border: '1px solid rgba(245, 158, 11, 0.28)',
-            borderRadius: 'var(--radius-xl)',
-            padding: '24px',
-            boxShadow: '0 24px 48px -8px rgba(0, 0, 0, 0.9), 0 0 28px rgba(245, 158, 11, 0.12)',
-            transform: 'rotateX(4deg) translateY(0)',
-            transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-            position: 'relative',
-            overflow: 'hidden'
-          }}>
-            {/* Top Bar */}
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              paddingBottom: '16px', borderBottom: '1px solid var(--border-main)',
-              marginBottom: '20px', flexWrap: 'wrap', gap: '12px'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{
-                  width: '32px', height: '32px', borderRadius: '8px',
-                  backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                  border: '1px solid rgba(245, 158, 11, 0.3)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  color: 'var(--accent-orange)'
-                }}>
-                  <TrendingUp size={16} />
-                </div>
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: '0.875rem', fontWeight: 800, color: '#ffffff' }}>Active Simulated Terminal</div>
-                  <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>60 Equities · Fixed Simulated Pricing Engine</div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span className="badge badge-purple">
-                  Net Worth: {formatCurrency(totalNetWorth)}
-                </span>
-                <span className="badge badge-buy">
-                  Cash: {formatCurrency(currentCash)}
-                </span>
-              </div>
-            </div>
-
-            {/* 3D Floating Stock Cards Grid with Logos */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '12px', marginBottom: '20px' }}>
-              {sampleStocks.map((s, idx) => {
-                const colors = [
-                  { bdr: 'rgba(245, 158, 11, 0.35)', glow: 'rgba(245, 158, 11, 0.12)', tagColor: '#F59E0B' },
-                  { bdr: 'rgba(59, 130, 246, 0.35)', glow: 'rgba(59, 130, 246, 0.12)', tagColor: '#60A5FA' },
-                  { bdr: 'rgba(167, 139, 250, 0.35)', glow: 'rgba(167, 139, 250, 0.12)', tagColor: '#A78BFA' },
-                  { bdr: 'rgba(34, 197, 94, 0.35)', glow: 'rgba(34, 197, 94, 0.12)', tagColor: '#22C55E' },
-                  { bdr: 'rgba(236, 72, 153, 0.35)', glow: 'rgba(236, 72, 153, 0.12)', tagColor: '#EC4899' },
-                  { bdr: 'rgba(6, 182, 212, 0.35)', glow: 'rgba(6, 182, 212, 0.12)', tagColor: '#06B6D4' },
-                ][idx % 6];
-
-                return (
-                  <div
-                    key={s.symbol}
-                    className="preview-stock-card"
-                    style={{
-                      background: 'linear-gradient(180deg, #14161E 0%, #0D0E14 100%)',
-                      border: `1px solid ${colors.bdr}`,
-                      borderRadius: 'var(--radius-sm)',
-                      padding: '12px',
-                      textAlign: 'left',
-                      boxShadow: `0 4px 12px rgba(0,0,0,0.5), 0 0 10px ${colors.glow}`,
-                      transition: 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease',
-                      cursor: 'default'
-                    }}
-                    onMouseEnter={e => {
-                      e.currentTarget.style.transform = 'translateY(-4px) scale(1.03)';
-                      e.currentTarget.style.borderColor = colors.tagColor;
-                      e.currentTarget.style.boxShadow = `0 8px 20px rgba(0,0,0,0.7), 0 0 16px ${colors.glow}`;
-                    }}
-                    onMouseLeave={e => {
-                      e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                      e.currentTarget.style.borderColor = colors.bdr;
-                      e.currentTarget.style.boxShadow = `0 4px 12px rgba(0,0,0,0.5), 0 0 10px ${colors.glow}`;
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <StockLogo symbol={s.symbol} size={24} />
-                      <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: colors.tagColor }}>
-                        {s.change}
-                      </span>
-                    </div>
-                    <div className="mono" style={{ fontSize: '0.875rem', fontWeight: 800, color: '#ffffff' }}>
-                      {s.symbol}
-                    </div>
-                    <div className="mono" style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--accent-orange)', marginTop: '2px' }}>
-                      {formatCurrency(s.price)}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Bottom Terminal Boot Log */}
-            <Terminal />
-          </div>
-        </div>
-      </div>
-
-      {/* ═══ HOW IT WORKS ═══ */}
-      <div id="workflow-section" style={{ maxWidth: '960px', margin: '0 auto', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '36px' }}>
+      {/* ═══ CORE WORKFLOW SECTION WITH COLORED BORDERS & HOVER LIFT ═══ */}
+      <section style={{ maxWidth: '1040px', margin: '0 auto', width: '100%' }}>
+        <div style={{ textAlign: 'center', marginBottom: '32px' }}>
           <div style={{
             fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.1em',
             color: 'var(--accent-orange)', textTransform: 'uppercase', marginBottom: '8px'
           }}>
-            How StockFlow Works
+            Trading Cycle
           </div>
-          <h2 style={{ fontSize: '1.875rem', fontWeight: 800, letterSpacing: '-0.035em', color: '#ffffff', marginBottom: '8px' }}>
-            Structured Trading Workflow
+          <h2 className="heading-gradient-amber" style={{
+            fontSize: '1.75rem',
+            fontWeight: 800,
+            letterSpacing: '-0.035em',
+            marginBottom: '8px'
+          }}>
+            How StockFlow Works
           </h2>
           <p style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', maxWidth: '520px', margin: '0 auto', lineHeight: 1.6 }}>
-            Designed for clear and risk-free simulation of equity trading and portfolio management.
+            Four straightforward steps from market discovery to portfolio insights.
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '16px' }}>
-          {STEPS.map(({ icon: Icon, step, title, color, colorBg, colorBdr, glow, desc }) => (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '16px'
+        }}>
+          {WORKFLOW_STEPS.map(({ icon: Icon, step, title, color, colorBg, colorBdr, glow, desc }) => (
             <div
               key={step}
               className="card step-card-interactive"
@@ -443,7 +258,7 @@ export function LandingPage({
               <div style={{
                 position: 'absolute', top: '12px', right: '14px',
                 fontFamily: 'var(--font-mono)', fontSize: '1.5rem', fontWeight: 900,
-                color: 'rgba(255,255,255,0.04)', lineHeight: 1
+                color: 'rgba(255,255,255,0.05)', lineHeight: 1
               }}>
                 {step}
               </div>
@@ -455,191 +270,236 @@ export function LandingPage({
               }}>
                 <Icon size={20} />
               </div>
-              <div style={{ fontSize: '1.0625rem', fontWeight: 800, color: '#ffffff', marginBottom: '8px', letterSpacing: '0.02em' }}>
+              <h3 style={{ fontSize: '1.0625rem', fontWeight: 800, color: '#ffffff', marginBottom: '8px', letterSpacing: '0.01em' }}>
                 {title}
-              </div>
-              <p style={{ fontSize: '0.84375rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>{desc}</p>
+              </h3>
+              <p style={{ fontSize: '0.84375rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                {desc}
+              </p>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* ═══ RECRUITER-FACING ENGINEERING SECTION ═══ */}
-      <div style={{ maxWidth: '960px', margin: '0 auto', width: '100%' }}>
+      {/* ═══ LOWER TECHNICAL & SYSTEM DETAILS ═══ */}
+      <section style={{ maxWidth: '1040px', margin: '0 auto', width: '100%' }}>
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-          <div style={{ fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.1em', color: '#A78BFA', textTransform: 'uppercase', marginBottom: '8px' }}>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: '6px',
+            padding: '4px 12px',
+            borderRadius: 'var(--radius-full)',
+            backgroundColor: 'rgba(167, 139, 250, 0.14)',
+            border: '1px solid rgba(192, 132, 252, 0.42)',
+            boxShadow: '0 0 14px rgba(167, 139, 250, 0.22)',
+            fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.1em',
+            color: '#C084FC', textTransform: 'uppercase', marginBottom: '10px'
+          }}>
             Architecture &amp; Quality
           </div>
-          <h2 style={{ fontSize: '1.875rem', fontWeight: 800, letterSpacing: '-0.035em', color: '#ffffff', marginBottom: '8px' }}>
-            Engineering Highlights
+          <h2 className="heading-gradient-overview" style={{
+            fontSize: '1.75rem',
+            fontWeight: 800,
+            letterSpacing: '-0.035em',
+            marginBottom: '8px'
+          }}>
+            Architecture &amp; Simulation Overview
           </h2>
-          <p style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', maxWidth: '580px', margin: '0 auto', lineHeight: 1.6 }}>
-            Robust, production-grade architecture implementing exact financial accounting formulas and transactional integrity.
+          <p style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', maxWidth: '560px', margin: '0 auto', lineHeight: 1.6 }}>
+            Technical implementation details and live engine diagnostics.
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-          {/* Built With */}
-          <div style={{
-            background: 'linear-gradient(180deg, #111218 0%, #0A0B0E 100%)',
-            border: '1px solid var(--border-main)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '24px',
-            boxShadow: 'var(--shadow-sm)'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-              <Code2 size={20} color="var(--accent-orange)" />
-              <h3 style={{ fontSize: '1.125rem', fontWeight: 800, color: '#ffffff' }}>Built With</h3>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              {[
-                { name: 'Java 21', type: 'Language' },
-                { name: 'Spring Boot', type: 'Backend Framework' },
-                { name: 'Spring Data JPA', type: 'ORM & Persistence' },
-                { name: 'REST API', type: 'Contract Design' },
-                { name: 'React 18', type: 'Frontend UI' },
-                { name: 'Vite', type: 'Build Tool' },
-                { name: 'H2 Database', type: 'In-Memory DB' },
-                { name: 'Maven', type: 'Dependency Mgr' }
-              ].map(tech => (
-                <div key={tech.name} style={{
-                  padding: '8px 12px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.03)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-sm)'
-                }}>
-                  <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: '#ffffff' }}>{tech.name}</div>
-                  <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>{tech.type}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Highlights & Testing */}
-          <div style={{
-            background: 'linear-gradient(180deg, #111218 0%, #0A0B0E 100%)',
-            border: '1px solid var(--border-main)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '24px',
-            boxShadow: 'var(--shadow-sm)'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-              <ShieldCheck size={20} color="#22C55E" />
-              <h3 style={{ fontSize: '1.125rem', fontWeight: 800, color: '#ffffff' }}>Core Highlights</h3>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {[
-                { title: 'Transactional Trading Logic', desc: 'Atomic buy/sell operations with strict balance checks' },
-                { title: 'Weighted Average Cost Basis', desc: 'Accurate dynamic average calculation across multiple buys' },
-                { title: 'Realized & Unrealized P/L', desc: 'Exact real-time calculation and historical audit trails' },
-                { title: 'Portfolio Valuation', desc: 'Instant recalculation of equity positions and cash balance' },
-                { title: 'Automated Backend Testing', desc: '27 automated JUnit & MockMvc backend tests passing' }
-              ].map(item => (
-                <div key={item.title} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-                  <CheckCircle2 size={15} color="#22C55E" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <div>
-                    <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#ffffff' }}>{item.title}: </span>
-                    <span style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)' }}>{item.desc}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ═══ SYSTEM STATUS OVERVIEW ═══ */}
-      <div style={{ maxWidth: '720px', margin: '0 auto', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <div style={{ fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.1em', color: '#06B6D4', textTransform: 'uppercase', marginBottom: '8px' }}>
-            System Integrity
-          </div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#ffffff' }}>System Status</h2>
-        </div>
-
         <div style={{
-          background: 'linear-gradient(180deg, #111218 0%, #0A0B0E 100%)',
-          border: '1px solid var(--border-main)',
-          borderRadius: 'var(--radius-lg)',
-          overflow: 'hidden',
-          boxShadow: 'var(--shadow-md)'
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          gap: '18px'
         }}>
-          {[
-            { name: 'Trading Engine', sub: 'Instant execution & transactional validation', status: systemStatus === 'operational' ? 'System Operational' : systemStatus === 'error' ? 'Unreachable' : 'Checking...', color: '#22C55E' },
-            { name: 'Portfolio Manager', sub: 'Position tracking & P/L calculation', status: systemStatus === 'operational' ? 'System Operational' : systemStatus === 'error' ? 'Unknown' : 'Checking...', color: '#22C55E' },
-            { name: 'Market Catalogue', sub: `${stocks.length || 60} simulated equities (30 India + 30 Global)`, status: 'Active', color: '#3B82F6' },
-            { name: 'Simulation Environment', sub: 'Zero-risk educational demo capital', status: 'Active', color: '#A78BFA' },
-          ].map((item, i, arr) => {
-            const isOk = ['System Operational', 'Operational', 'Active', 'Ready'].includes(item.status);
-            const isErr = ['Unreachable', 'Unknown'].includes(item.status);
-            return (
-              <div key={item.name} style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                padding: '16px 24px',
-                borderBottom: i < arr.length - 1 ? '1px solid var(--border-subtle)' : 'none'
-              }}>
-                <div>
-                  <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#ffffff' }}>{item.name}</div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', marginTop: '2px' }}>{item.sub}</div>
-                </div>
-                <span style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '6px',
-                  padding: '4px 12px', borderRadius: 'var(--radius-full)',
-                  fontSize: '0.71875rem', fontWeight: 800,
-                  backgroundColor: isOk ? 'rgba(34,197,94,0.1)' : isErr ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.08)',
-                  border: `1px solid ${isOk ? 'rgba(34,197,94,0.35)' : isErr ? 'rgba(239,68,68,0.35)' : 'rgba(245,158,11,0.25)'}`,
-                  color: isOk ? '#22C55E' : isErr ? '#EF4444' : '#F59E0B',
-                  boxShadow: isOk ? '0 0 10px rgba(34,197,94,0.2)' : 'none'
+          {/* Tech Stack & Engine Status */}
+          <div
+            className="card card-interactive card-neon-blue"
+            style={{
+              padding: '24px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '18px',
+              background: 'radial-gradient(ellipse at 0% 0%, rgba(59, 130, 246, 0.11) 0%, rgba(15, 17, 24, 0.96) 65%)',
+              borderColor: 'rgba(59, 130, 246, 0.45)',
+              boxShadow: '0 10px 28px rgba(0, 0, 0, 0.7), 0 0 22px rgba(59, 130, 246, 0.18)'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{
+                  width: '34px', height: '34px', borderRadius: '9px',
+                  backgroundColor: 'rgba(59, 130, 246, 0.16)',
+                  border: '1px solid rgba(56, 189, 248, 0.45)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: '#38BDF8',
+                  boxShadow: '0 0 14px rgba(59, 130, 246, 0.25)'
                 }}>
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'currentColor', boxShadow: `0 0 6px currentColor` }} />
-                  {item.status}
-                </span>
+                  <Code2 size={17} />
+                </div>
+                <h3 className="heading-gradient-blue" style={{ fontSize: '1.0625rem', fontWeight: 800 }}>
+                  Technology Stack
+                </h3>
               </div>
-            );
-          })}
-        </div>
-      </div>
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 12px',
+                borderRadius: 'var(--radius-full)',
+                fontSize: '0.71875rem',
+                fontWeight: 800,
+                backgroundColor: isOperational ? 'rgba(34,197,94,0.14)' : isError ? 'rgba(239,68,68,0.14)' : 'rgba(245,158,11,0.12)',
+                border: `1px solid ${isOperational ? 'rgba(34,197,94,0.45)' : isError ? 'rgba(239,68,68,0.45)' : 'rgba(245,158,11,0.35)'}`,
+                color: statusColor,
+                boxShadow: isOperational ? '0 0 12px rgba(34,197,94,0.28)' : 'none'
+              }}>
+                <span style={{
+                  width: '6px',
+                  height: '6px',
+                  borderRadius: '50%',
+                  backgroundColor: statusColor,
+                  boxShadow: `0 0 8px ${statusColor}`
+                }} />
+                {statusLabel}
+              </span>
+            </div>
 
-      {/* ═══ FINAL CTA ═══ */}
-      <div style={{
-        maxWidth: '680px', margin: '0 auto', width: '100%', textAlign: 'center',
-        padding: '48px 36px',
-        background: 'radial-gradient(ellipse at 50% 0%, rgba(245,158,11,0.09) 0%, rgba(17,18,24,0.95) 70%)',
-        border: '1px solid rgba(245,158,11,0.3)', borderRadius: 'var(--radius-xl)',
-        boxShadow: '0 16px 40px rgba(0,0,0,0.8), 0 0 24px rgba(245,158,11,0.12)'
-      }}>
-        <div style={{
-          width: '56px', height: '56px', borderRadius: '14px',
-          backgroundColor: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: 'var(--accent-orange)', margin: '0 auto 20px auto',
-          boxShadow: '0 0 18px rgba(245,158,11,0.25)'
-        }}>
-          <TrendingUp size={26} strokeWidth={2.4} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px' }}>
+              {TECH_STACK.map(item => (
+                <div
+                  key={item.name}
+                  className="tech-stack-tile"
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius-sm)'
+                  }}
+                >
+                  <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#F8FAFC' }}>{item.name}</div>
+                  <div style={{ fontSize: '0.71875rem', color: '#7DD3FC', fontWeight: 600, marginTop: '2px' }}>{item.role}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Core Capabilities */}
+          <div
+            className="card card-interactive card-neon-green"
+            style={{
+              padding: '24px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+              background: 'radial-gradient(ellipse at 100% 0%, rgba(34, 197, 94, 0.11) 0%, rgba(15, 17, 24, 0.96) 65%)',
+              borderColor: 'rgba(34, 197, 94, 0.45)',
+              boxShadow: '0 10px 28px rgba(0, 0, 0, 0.7), 0 0 22px rgba(34, 197, 94, 0.18)'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{
+                width: '34px', height: '34px', borderRadius: '9px',
+                backgroundColor: 'rgba(34, 197, 94, 0.16)',
+                border: '1px solid rgba(74, 222, 128, 0.45)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: '#4ADE80',
+                boxShadow: '0 0 14px rgba(34, 197, 94, 0.25)'
+              }}>
+                <ShieldCheck size={17} />
+              </div>
+              <h3 className="heading-gradient-green" style={{ fontSize: '1.0625rem', fontWeight: 800 }}>
+                Simulation Integrity
+              </h3>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {PLATFORM_HIGHLIGHTS.map(text => (
+                <div
+                  key={text}
+                  className="integrity-item"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '6px 10px',
+                    borderRadius: 'var(--radius-sm)',
+                    backgroundColor: 'rgba(34, 197, 94, 0.04)',
+                    border: '1px solid rgba(34, 197, 94, 0.16)'
+                  }}
+                >
+                  <CheckCircle2 size={15} color="#4ADE80" style={{ flexShrink: 0, filter: 'drop-shadow(0 0 4px rgba(34, 197, 94, 0.45))' }} />
+                  <span style={{ fontSize: '0.84375rem', fontWeight: 500, color: '#E2E8F0' }}>{text}</span>
+                </div>
+              ))}
+            </div>
+
+            <div style={{
+              marginTop: 'auto',
+              paddingTop: '12px',
+              borderTop: '1px solid rgba(34, 197, 94, 0.25)',
+              fontSize: '0.75rem',
+              color: '#9CA3AF'
+            }}>
+              All stock prices and cash balances use demo values for practice and learning only.
+            </div>
+          </div>
         </div>
-        <h2 style={{ fontSize: '1.875rem', fontWeight: 900, letterSpacing: '-0.035em', color: '#ffffff', marginBottom: '12px' }}>
-          Ready to Start Trading?
+      </section>
+
+      {/* ═══ RESTORED GLOWING FINAL CTA ═══ */}
+      <section
+        className="card-interactive card-neon-amber"
+        style={{
+          maxWidth: '680px',
+          margin: '0 auto',
+          width: '100%',
+          textAlign: 'center',
+          padding: '44px 32px',
+          background: 'radial-gradient(ellipse at 50% 0%, rgba(245,158,11,0.16) 0%, rgba(17,18,24,0.96) 72%)',
+          border: '1px solid rgba(245,158,11,0.48)',
+          borderRadius: 'var(--radius-xl)',
+          boxShadow: '0 18px 44px rgba(0,0,0,0.85), 0 0 32px rgba(245,158,11,0.18)'
+        }}
+      >
+        <div style={{
+          width: '54px', height: '54px', borderRadius: '14px',
+          backgroundColor: 'rgba(245,158,11,0.18)', border: '1px solid rgba(251,191,36,0.5)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: '#FBBF24', margin: '0 auto 18px auto',
+          boxShadow: '0 0 22px rgba(245,158,11,0.35)'
+        }}>
+          <TrendingUp size={25} strokeWidth={2.4} />
+        </div>
+        <h2 className="heading-gradient-amber" style={{ fontSize: '1.75rem', fontWeight: 900, letterSpacing: '-0.03em', marginBottom: '10px' }}>
+          Ready to build your simulated portfolio?
         </h2>
-        <p style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', lineHeight: 1.65, marginBottom: '28px' }}>
-          Your {formatCurrency(currentCash)} simulation portfolio is ready. Execute your first trade across Indian and global equities now.
+        <p style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', lineHeight: 1.65, marginBottom: '26px' }}>
+          Open the trading terminal with <strong className="mono" style={{ color: '#22C55E' }}>{formatCurrency(currentCash)}</strong> in demo cash.
         </p>
         <button
-          id="final-cta-btn"
+          id="bottom-start-trading-btn"
+          type="button"
           className="btn btn-primary"
-          style={{ padding: '15px 40px', fontSize: '1.0625rem', fontWeight: 800, borderRadius: 'var(--radius-md)' }}
+          style={{
+            padding: '14px 36px',
+            fontSize: '1rem',
+            fontWeight: 800,
+            borderRadius: 'var(--radius-md)',
+            boxShadow: '0 0 24px rgba(245, 158, 11, 0.45), 0 6px 16px rgba(0, 0, 0, 0.5)'
+          }}
           onClick={onEnterDashboard}
         >
-          Open Trading Terminal <ArrowRight size={18} />
+          Start Trading <ArrowRight size={17} />
         </button>
-        <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'center', gap: '22px', fontSize: '0.78125rem', color: 'var(--text-tertiary)', flexWrap: 'wrap' }}>
+        <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'center', gap: '20px', fontSize: '0.78125rem', color: '#9CA3AF', flexWrap: 'wrap' }}>
           {['Zero real financial risk', 'Instant order receipts', 'Persistent simulation ledger'].map(item => (
             <span key={item} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <CheckCircle2 size={12} color="var(--profit-text)" /> {item}
+              <CheckCircle2 size={12} color="#4ADE80" /> {item}
             </span>
           ))}
         </div>
-      </div>
-
+      </section>
     </div>
   );
 }

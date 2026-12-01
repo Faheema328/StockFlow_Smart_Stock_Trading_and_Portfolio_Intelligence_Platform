@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -28,14 +29,14 @@ public class Trade {
     @Column(nullable = false)
     private Integer quantity;
 
-    @Column(nullable = false)
-    private Double price;
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal price;
 
-    @Column(nullable = false)
-    private Double totalAmount;
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal totalAmount;
 
-    @Column(nullable = true)
-    private Double profitLoss;
+    @Column(nullable = true, precision = 19, scale = 2)
+    private BigDecimal profitLoss;
 
     @Column(nullable = false)
     private LocalDateTime timestamp;
@@ -43,7 +44,7 @@ public class Trade {
     public Trade() {
     }
 
-    public Trade(String symbol, TradeType type, Integer quantity, Double price, Double totalAmount, Double profitLoss, LocalDateTime timestamp) {
+    public Trade(String symbol, TradeType type, Integer quantity, BigDecimal price, BigDecimal totalAmount, BigDecimal profitLoss, LocalDateTime timestamp) {
         this.symbol = symbol;
         this.type = type;
         this.quantity = quantity;
@@ -85,27 +86,27 @@ public class Trade {
         this.quantity = quantity;
     }
 
-    public Double getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public void setPrice(Double price) {
+    public void setPrice(BigDecimal price) {
         this.price = price;
     }
 
-    public Double getTotalAmount() {
+    public BigDecimal getTotalAmount() {
         return totalAmount;
     }
 
-    public void setTotalAmount(Double totalAmount) {
+    public void setTotalAmount(BigDecimal totalAmount) {
         this.totalAmount = totalAmount;
     }
 
-    public Double getProfitLoss() {
+    public BigDecimal getProfitLoss() {
         return profitLoss;
     }
 
-    public void setProfitLoss(Double profitLoss) {
+    public void setProfitLoss(BigDecimal profitLoss) {
         this.profitLoss = profitLoss;
     }
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { StatCard } from '../components/StatCard';
 import { StockCard } from '../components/StockCard';
 import { StockLogo } from '../components/StockLogo';
+import { WatchlistButton, useWatchlist } from '../components/Watchlist';
 import { EmptyState } from '../components/UIStates';
 import {
   Wallet,
@@ -20,6 +21,7 @@ import {
   formatPercent,
   formatDateTime
 } from '../utils/formatters';
+import { getCompanyDisplayName } from '../utils/stockMetadata';
 
 export function Dashboard({
   accountBalance = 0,
@@ -28,8 +30,10 @@ export function Dashboard({
   trades = [],
   onBuy,
   onSell,
-  onNavigate
+  onNavigate,
+  onSelectStock
 }) {
+  const { isWatched, toggle } = useWatchlist();
   const totalPortfolioValue = portfolio.reduce((acc, item) => acc + (item.currentValue || 0), 0);
   const totalCostBasis = portfolio.reduce((acc, item) => acc + (item.averageBuyPrice * item.quantity), 0);
   const totalUnrealizedPnl = portfolio.reduce((acc, item) => acc + (item.unrealizedProfitLoss || 0), 0);
@@ -51,19 +55,19 @@ export function Dashboard({
   }, {});
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
-      {/* Top Header: Command Center */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      {/* Top Header: Dashboard */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.035em', color: '#ffffff' }}>
-              Command Center
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '2px' }}>
+            <h1 className="heading-gradient-amber" style={{ fontSize: '1.625rem', fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.2 }}>
+              Dashboard
             </h1>
             <span style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              padding: '4px 10px',
+              padding: '3px 9px',
               backgroundColor: 'rgba(245, 158, 11, 0.08)',
               border: '1px solid rgba(245, 158, 11, 0.3)',
               borderRadius: 'var(--radius-full)',
@@ -72,60 +76,57 @@ export function Dashboard({
               color: 'var(--accent-orange)'
             }}>
               <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--accent-orange)', boxShadow: '0 0 8px var(--accent-orange)' }} />
-              SIMULATION ACTIVE
+              DEMO MODE ACTIVE
             </span>
           </div>
-          <p style={{ fontSize: '0.84375rem', color: 'var(--text-secondary)' }}>
-            Real-time simulated position tracking, cash balance, and execution metrics.
+          <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
+            Track your demo cash balance, investments, and profit or loss at a glance.
           </p>
         </div>
 
         <button
+          type="button"
           className="btn btn-primary"
           onClick={() => onNavigate('market')}
         >
-          <Plus size={15} /> Trade Equities
+          <Plus size={15} /> Buy &amp; Sell Stocks
         </button>
       </div>
 
-      {/* Primary Metrics Grid with Rich Neon Glows */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: '14px'
-      }}>
+      {/* Primary Metrics Grid — Demo Cash positioned first directly below heading */}
+      <div className="dashboard-metrics-grid">
         <StatCard
-          label="Net Worth"
-          value={formatCurrency(netWorth)}
-          subtext={`Cash: ${formatCurrency(accountBalance)}`}
-          icon={Activity}
-          accentColor="#ffffff"
-          neonColor="amber"
-        />
-
-        <StatCard
-          label="Available Cash"
+          label="Demo Cash"
           value={formatCurrency(accountBalance)}
-          subtext="Simulated purchasing power"
+          subtext="Available practice money to invest"
           icon={Wallet}
           accentColor="#22C55E"
           neonColor="green"
         />
 
         <StatCard
-          label="Portfolio Value"
+          label="Total Account Value"
+          value={formatCurrency(netWorth)}
+          subtext={`Demo Cash: ${formatCurrency(accountBalance)}`}
+          icon={Activity}
+          accentColor="#ffffff"
+          neonColor="amber"
+        />
+
+        <StatCard
+          label="Investments Value"
           value={formatCurrency(totalPortfolioValue)}
-          subtext={`Cost basis: ${formatCurrency(totalCostBasis)}`}
+          subtext={`Total Paid: ${formatCurrency(totalCostBasis)}`}
           icon={Briefcase}
           accentColor="#60A5FA"
           neonColor="blue"
         />
 
         <StatCard
-          label="Total P/L"
+          label="Total Profit or Loss"
           value={formatSignedCurrency(totalPnl)}
-          subtext={`Unrealized: ${formatCurrency(totalUnrealizedPnl)} | Realized: ${formatCurrency(totalRealizedPnl)}`}
-          badgeText={totalPnl > 0 ? 'Profit' : totalPnl < 0 ? 'Loss' : 'Neutral'}
+          subtext={`Estimated: ${formatCurrency(totalUnrealizedPnl)} · Completed: ${formatCurrency(totalRealizedPnl)}`}
+          badgeText={totalPnl > 0 ? 'Profit' : totalPnl < 0 ? 'Loss' : 'Break-even'}
           badgeType={totalPnl > 0 ? 'profit' : totalPnl < 0 ? 'loss' : 'neutral'}
           icon={TrendingUp}
           neonColor={totalPnl > 0 ? 'green' : totalPnl < 0 ? 'pink' : undefined}
@@ -133,8 +134,8 @@ export function Dashboard({
       </div>
 
       {/* Concise Performance Snapshot Banner */}
-      <div style={{
-        padding: '16px 22px',
+      <div className="card card-neon-purple" style={{
+        padding: '12px 18px',
         background: 'linear-gradient(180deg, #12131C 0%, #0C0D14 100%)',
         border: '1px solid rgba(167, 139, 250, 0.35)',
         borderRadius: 'var(--radius-md)',
@@ -142,7 +143,7 @@ export function Dashboard({
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
-        gap: '14px',
+        gap: '12px',
         boxShadow: '0 8px 24px rgba(0,0,0,0.6), 0 0 16px rgba(167, 139, 250, 0.15)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -162,10 +163,10 @@ export function Dashboard({
           </div>
           <div>
             <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#ffffff' }}>
-              Performance Snapshot • {portfolio.length} Active Positions
+              Performance Snapshot • {portfolio.length} {portfolio.length === 1 ? 'Company Owned' : 'Companies Owned'}
             </div>
             <div style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)' }}>
-              Total Cost Basis: {formatCurrency(totalCostBasis)} • Unrealized Return:{' '}
+              Total Paid: {formatCurrency(totalCostBasis)} • Estimated Return:{' '}
               <span style={{ color: returnPct >= 0 ? 'var(--profit-text)' : 'var(--loss-text)', fontWeight: 700 }}>
                 {formatPercent(returnPct)}
               </span>
@@ -190,15 +191,16 @@ export function Dashboard({
       <section>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
           <div>
-            <h2 style={{ fontSize: '1.0625rem', fontWeight: 700, color: '#ffffff' }}>Market Snapshot</h2>
-            <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)' }}>Curated simulated equities ready for trading</p>
+            <h2 className="heading-gradient-blue" style={{ fontSize: '1.0625rem', fontWeight: 700 }}>Featured Companies</h2>
+            <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)' }}>Popular companies ready for practice trading</p>
           </div>
           <button
+            type="button"
             className="btn btn-secondary"
-            style={{ fontSize: '0.75rem', padding: '5px 12px' }}
+            style={{ fontSize: '0.75rem', padding: '5px 12px', borderColor: 'rgba(59, 130, 246, 0.35)', color: '#60A5FA' }}
             onClick={() => onNavigate('market')}
           >
-            View Market ({stocks.length}) <ArrowUpRight size={13} />
+            Explore All ({stocks.length}) <ArrowUpRight size={13} />
           </button>
         </div>
 
@@ -208,30 +210,40 @@ export function Dashboard({
           gap: '14px'
         }}>
           {stocks.slice(0, 4).map((stock) => (
-            <StockCard
-              key={stock.symbol}
-              stock={stock}
-              ownedQuantity={ownedMap[stock.symbol] || 0}
-              onBuy={onBuy}
-              onSell={onSell}
-            />
+            <div key={stock.symbol} className="stock-card-shell">
+              <div className="watchlist-star-anchor">
+                <WatchlistButton symbol={stock.symbol} isWatched={isWatched(stock.symbol)} onToggle={toggle} />
+              </div>
+              <div
+                onClick={() => onSelectStock && onSelectStock(stock)}
+                style={{ cursor: onSelectStock ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', flex: 1 }}
+              >
+                <StockCard
+                  stock={stock}
+                  ownedQuantity={ownedMap[stock.symbol] || 0}
+                  onBuy={onBuy}
+                  onSell={onSell}
+                />
+              </div>
+            </div>
           ))}
         </div>
       </section>
 
       {/* Two Column Section: Active Holdings Summary & Recent Activity Summary */}
       <div className="dashboard-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-        {/* Active Holdings Summary */}
+        {/* Your Investments Summary */}
         <section>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
             <div>
-              <h2 style={{ fontSize: '1.0625rem', fontWeight: 700, color: '#ffffff' }}>Active Holdings</h2>
-              <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)' }}>Positions currently held in portfolio</p>
+              <h2 className="heading-gradient-amber" style={{ fontSize: '1.0625rem', fontWeight: 700 }}>Your Investments</h2>
+              <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)' }}>Companies you currently own</p>
             </div>
             {portfolio.length > 0 && (
               <button
+                type="button"
                 className="btn btn-secondary"
-                style={{ fontSize: '0.75rem', padding: '5px 10px' }}
+                style={{ fontSize: '0.75rem', padding: '5px 10px', borderColor: 'rgba(245, 158, 11, 0.35)', color: 'var(--accent-orange)' }}
                 onClick={() => onNavigate('portfolio')}
               >
                 View Portfolio ({portfolio.length}) <ArrowUpRight size={13} />
@@ -241,9 +253,9 @@ export function Dashboard({
 
           {portfolio.length === 0 ? (
             <EmptyState
-              title="No holdings yet"
-              message="Your portfolio holdings will appear here after your first simulated order."
-              actionText="View Market"
+              title="No investments yet"
+              message="Companies you buy will appear here after your first practice trade."
+              actionText="Browse Companies"
               onAction={() => onNavigate('market')}
             />
           ) : (
@@ -254,49 +266,56 @@ export function Dashboard({
                 const isLoss = pnl < 0;
                 const cost = item.averageBuyPrice * item.quantity;
                 const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
+                const companyName = getCompanyDisplayName(item.symbol, item.companyName);
 
                 return (
                   <div
                     key={item.symbol}
-                    className="card"
+                    className="sf-navy-row-card"
+                    onClick={() => onSelectStock && onSelectStock({ symbol: item.symbol, companyName, currentPrice: item.currentPrice })}
                     style={{
                       padding: '12px 16px',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       gap: '12px',
-                      border: '1px solid rgba(255, 255, 255, 0.08)'
+                      cursor: onSelectStock ? 'pointer' : 'default'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <StockLogo symbol={item.symbol} size={30} />
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span className="mono" style={{
-                            fontWeight: 800,
-                            fontSize: '0.875rem',
-                            color: '#ffffff'
-                          }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                      <div className="tbl-logo-frame">
+                        <StockLogo symbol={item.symbol} size={30} />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span className="tbl-company-name" style={{ fontSize: '0.875rem' }}>
+                            {companyName}
+                          </span>
+                          <span className="mono tbl-ticker">
                             {item.symbol}
                           </span>
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                            {item.quantity} share{item.quantity === 1 ? '' : 's'}
+                          <span className="mono tbl-qty" style={{ fontSize: '0.71875rem' }}>
+                            · {item.quantity} share{item.quantity === 1 ? '' : 's'}
                           </span>
                         </div>
-                        <div className="mono" style={{ fontSize: '0.71875rem', color: 'var(--text-tertiary)', marginTop: '2px' }}>
-                          Avg: {formatCurrency(item.averageBuyPrice)} • Val: {formatCurrency(item.currentValue)}
+                        <div className="mono" style={{ fontSize: '0.71875rem', color: '#94A3B8', marginTop: '2px' }}>
+                          <span className="th-col-avg-price" style={{ fontWeight: 700 }}>Avg. Paid:</span>{' '}
+                          <span className="tbl-cost-price">{formatCurrency(item.averageBuyPrice)}</span>
+                          {' • '}
+                          <span className="th-col-value" style={{ fontWeight: 700 }}>Value:</span>{' '}
+                          <span className="tbl-value" style={{ fontSize: '0.71875rem' }}>{formatCurrency(item.currentValue)}</span>
                         </div>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
                       <div style={{ textAlign: 'right' }}>
-                        <span className={`badge ${isProfitable ? 'badge-profit' : isLoss ? 'badge-loss' : 'badge-neutral'}`}>
+                        <span className={`badge ${isProfitable ? 'badge-profit' : isLoss ? 'badge-loss' : 'th-badge-neutral'}`}>
                           {formatSignedCurrency(pnl)}
                         </span>
                         <div style={{
                           fontSize: '0.6875rem',
-                          color: isProfitable ? 'var(--profit-text)' : isLoss ? 'var(--loss-text)' : 'var(--text-tertiary)',
+                          color: isProfitable ? 'var(--profit-text)' : isLoss ? 'var(--loss-text)' : '#CBD5E1',
                           marginTop: '2px',
                           fontWeight: 700,
                           textAlign: 'right'
@@ -307,18 +326,26 @@ export function Dashboard({
 
                       <div style={{ display: 'flex', gap: '4px' }}>
                         <button
+                          type="button"
                           className="btn btn-buy"
                           style={{ padding: '5px 9px', fontSize: '0.71875rem' }}
-                          onClick={() => onBuy({ symbol: item.symbol, currentPrice: item.currentPrice })}
-                          title="Buy more shares"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onBuy({ symbol: item.symbol, companyName, currentPrice: item.currentPrice });
+                          }}
+                          title={`Buy more shares of ${companyName}`}
                         >
                           <Plus size={12} />
                         </button>
                         <button
+                          type="button"
                           className="btn btn-sell"
                           style={{ padding: '5px 9px', fontSize: '0.71875rem' }}
-                          onClick={() => onSell({ symbol: item.symbol, currentPrice: item.currentPrice, quantity: item.quantity })}
-                          title="Sell shares"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSell({ symbol: item.symbol, companyName, currentPrice: item.currentPrice, quantity: item.quantity });
+                          }}
+                          title={`Sell shares of ${companyName}`}
                         >
                           <Minus size={12} />
                         </button>
@@ -335,16 +362,17 @@ export function Dashboard({
         <section>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
             <div>
-              <h2 style={{ fontSize: '1.0625rem', fontWeight: 700, color: '#ffffff' }}>Recent Activity</h2>
-              <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)' }}>Latest order executions</p>
+              <h2 className="heading-gradient-purple" style={{ fontSize: '1.0625rem', fontWeight: 700 }}>Recent Activity</h2>
+              <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)' }}>Your latest buy and sell orders</p>
             </div>
             {trades.length > 0 && (
               <button
+                type="button"
                 className="btn btn-secondary"
-                style={{ fontSize: '0.75rem', padding: '5px 10px' }}
+                style={{ fontSize: '0.75rem', padding: '5px 10px', borderColor: 'rgba(167, 139, 250, 0.35)', color: 'var(--accent-purple)' }}
                 onClick={() => onNavigate('trades')}
               >
-                View Ledger ({trades.length}) <ArrowUpRight size={13} />
+                View History ({trades.length}) <ArrowUpRight size={13} />
               </button>
             )}
           </div>
@@ -352,7 +380,7 @@ export function Dashboard({
           {recentTrades.length === 0 ? (
             <EmptyState
               title="No trades yet"
-              message="Your executed trades will be logged here."
+              message="Your buy and sell orders will appear here."
             />
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -360,51 +388,60 @@ export function Dashboard({
                 const isBuy = trade.type === 'BUY';
                 const hasPnl = !isBuy && trade.profitLoss !== null && trade.profitLoss !== undefined;
                 const pnl = trade.profitLoss || 0;
+                const companyName = getCompanyDisplayName(trade.symbol, trade.companyName);
 
                 return (
                   <div
                     key={trade.id}
-                    className="card"
+                    className="sf-navy-row-card"
                     style={{
                       padding: '12px 16px',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: '12px',
-                      border: '1px solid rgba(255, 255, 255, 0.08)'
+                      gap: '12px'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <StockLogo symbol={trade.symbol} size={28} />
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span className={`badge ${isBuy ? 'badge-buy' : 'badge-sell'}`}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                      <div className="tbl-logo-frame">
+                        <StockLogo symbol={trade.symbol} size={28} />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span className={`badge ${isBuy ? 'th-badge-buy-bright' : 'th-badge-sell-bright'}`}>
                             {isBuy ? <ArrowDownLeft size={10} /> : <ArrowUpRight size={10} />}
                             {trade.type}
                           </span>
-                          <span className="mono" style={{ fontWeight: 800, fontSize: '0.84375rem', color: '#ffffff' }}>
+                          <span className="tbl-company-name" style={{ fontSize: '0.84375rem' }}>
+                            {companyName}
+                          </span>
+                          <span className="mono tbl-ticker">
                             {trade.symbol}
                           </span>
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                            • {trade.quantity} @ {formatCurrency(trade.price)}
-                          </span>
                         </div>
-                        <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', marginTop: '2px' }}>
-                          {formatDateTime(trade.timestamp)}
+                        <div style={{ fontSize: '0.71875rem', marginTop: '3px' }}>
+                          <span className="mono tbl-qty" style={{ fontSize: '0.71875rem' }}>
+                            {trade.quantity} share{trade.quantity === 1 ? '' : 's'}
+                          </span>
+                          <span className="tbl-date"> @ </span>
+                          <span className={`mono ${isBuy ? 'tbl-cost-price' : 'tbl-stock-price'}`} style={{ fontSize: '0.71875rem' }}>
+                            {formatCurrency(trade.price)}
+                          </span>
+                          <span className="tbl-date" style={{ fontSize: '0.71875rem' }}> · {formatDateTime(trade.timestamp)}</span>
                         </div>
                       </div>
                     </div>
 
-                    <div style={{ textAlign: 'right' }}>
-                      <div className="mono" style={{ fontSize: '0.84375rem', fontWeight: 700, color: '#ffffff' }}>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div className="mono tbl-value" style={{ fontSize: '0.84375rem' }}>
                         {formatCurrency(trade.totalAmount)}
                       </div>
                       {hasPnl ? (
-                        <span className={`badge ${pnl > 0 ? 'badge-profit' : pnl < 0 ? 'badge-loss' : 'badge-neutral'}`} style={{ marginTop: '2px' }}>
+                        <span className={`badge ${pnl > 0 ? 'badge-profit' : pnl < 0 ? 'badge-loss' : 'th-badge-neutral'}`} style={{ marginTop: '2px' }}>
                           {formatSignedCurrency(pnl)}
                         </span>
                       ) : (
-                        <span style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>Settled</span>
+                        <span style={{ fontSize: '0.6875rem', color: '#94A3B8' }}>Completed</span>
                       )}
                     </div>
                   </div>

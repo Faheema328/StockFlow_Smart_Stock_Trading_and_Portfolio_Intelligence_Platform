@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { TrendingUp, Activity, Sparkles, Zap, BarChart2 } from 'lucide-react';
-import { formatCurrency } from '../utils/formatters';
+import { TrendingUp, Activity, Sparkles } from 'lucide-react';
 
 const TIMEFRAMES = [
   { id: '1D', label: '1D (Intraday)' },
@@ -130,7 +129,7 @@ export function MarketPulse({ stocks = [] }) {
               <Activity size={16} />
             </div>
             <h2 style={{ fontSize: '1.125rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em', margin: 0 }}>
-              SIMULATED MARKET PULSE — Composite Index
+              Demo Market Overview — Sample Trend Index
             </h2>
             <span
               style={{
@@ -147,11 +146,11 @@ export function MarketPulse({ stocks = [] }) {
                 letterSpacing: '0.05em'
               }}
             >
-              <Sparkles size={11} /> SIMULATED MARKET PULSE
+              <Sparkles size={11} /> DEMO CHART
             </span>
           </div>
           <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)', margin: 0 }}>
-            Simulated trend &amp; trading volume momentum across 60 Indian and global market leaders
+            Sample practice trend across {stocks.length || 50} Indian and international listed companies
           </p>
         </div>
 
@@ -162,6 +161,7 @@ export function MarketPulse({ stocks = [] }) {
             return (
               <button
                 key={tf.id}
+                type="button"
                 onClick={() => {
                   setTimeframe(tf.id);
                   setHoveredPoint(null);
@@ -205,7 +205,7 @@ export function MarketPulse({ stocks = [] }) {
             }}
           >
             <TrendingUp size={15} style={{ transform: isPositive ? 'none' : 'rotate(180deg)' }} />
-            {isPositive ? '+' : ''}{diff > 0 ? `+${diff}` : diff} ({isPositive ? '+' : ''}{pctChange}%)
+            {diff > 0 ? `+${diff}` : diff} ({isPositive ? '+' : ''}{pctChange}%)
           </span>
           <span style={{ fontSize: '0.71875rem', color: 'var(--text-tertiary)' }}>
             {hoveredPoint ? `@ ${hoveredPoint.time}` : `vs. period open`}
@@ -214,13 +214,13 @@ export function MarketPulse({ stocks = [] }) {
 
         <div style={{ marginLeft: 'auto', display: 'flex', gap: '18px', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
           <div>
-            <span style={{ color: 'var(--text-tertiary)' }}>Day Range: </span>
+            <span style={{ color: 'var(--text-tertiary)' }}>Sample Range: </span>
             <span className="mono" style={{ color: '#ffffff', fontWeight: 700 }}>
               {minVal.toLocaleString('en-IN')} – {maxVal.toLocaleString('en-IN')}
             </span>
           </div>
           <div>
-            <span style={{ color: 'var(--text-tertiary)' }}>Activity Rate: </span>
+            <span style={{ color: 'var(--text-tertiary)' }}>Sample Activity: </span>
             <span className="mono" style={{ color: '#60A5FA', fontWeight: 700 }}>
               {hoveredPoint ? (hoveredPoint.volume).toLocaleString('en-IN') : '86,400'} units/hr
             </span>
@@ -379,10 +379,10 @@ export function MarketPulse({ stocks = [] }) {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#22C55E', boxShadow: '0 0 6px #22C55E' }} />
-          <span>Real-time Simulated Order Book Active</span>
+          <span>Practice Trading Mode Active (Demo Prices Only)</span>
         </div>
         <div>
-          <span>60 Simulated Equities (30 India · 30 Global) · Zero Execution Latency</span>
+          <span>{stocks.length || 50} Listed Companies · Instant Demo Orders</span>
         </div>
       </div>
     </div>

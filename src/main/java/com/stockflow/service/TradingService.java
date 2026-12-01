@@ -12,6 +12,8 @@ import com.stockflow.repository.PortfolioRepository;
 import com.stockflow.repository.StockRepository;
 import com.stockflow.repository.TradeRepository;
 import com.stockflow.repository.UserAccountRepository;
+import com.stockflow.util.MoneyUtils;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -37,62 +39,71 @@ public class TradingService {
         this.userAccountRepository = userAccountRepository;
     }
 
-    /**
-     * Executes a BUY order for the demo user account.
-     * Validates stock, quantity, and balance.
-     * Updates account balance, calculates weighted average buy price in portfolio,
-     * and records a BUY trade history entry.
-     */
-    @Transactional
-    public TradeResponse buyStock(TradeRequest request) {
+    private String validateAndNormalizeSymbol(TradeRequest request) {
         if (request == null || request.getSymbol() == null || request.getSymbol().trim().isEmpty()) {
             throw new TradingException("Stock symbol must not be empty");
         }
-
         if (request.getQuantity() == null || request.getQuantity() <= 0) {
             throw new TradingException("Quantity must be greater than 0");
         }
+        return request.getSymbol().trim().toUpperCase();
+    }
 
-        String symbol = request.getSymbol().trim().toUpperCase();
+    /**
+     * Executes a BUY order for the demo user account.
+     * Acquires a pessimistic write lock on UserAccount first to serialize concurrent
+     * buys/sells, preventing balance races and concurrent first-time portfolio inserts.
+     */
+    @Transactional
+    public TradeResponse buyStock(TradeRequest request) {
+        String symbol = validateAndNormalizeSymbol(request);
         int quantity = request.getQuantity();
 
         Stock stock = stockRepository.findBySymbol(symbol)
                 .orElseThrow(() -> new TradingException("Stock not found with symbol: " + symbol));
 
-        double executionPrice = stock.getCurrentPrice();
-        double totalCost = executionPrice * quantity;
+        BigDecimal executionPrice = MoneyUtils.scaleMoney(stock.getCurrentPrice());
+        BigDecimal totalCost = MoneyUtils.multiplyMoney(executionPrice, quantity);
 
-        UserAccount account = userAccountRepository.findAll().stream()
+        UserAccount account = userAccountRepository.findAllForUpdate().stream()
                 .findFirst()
                 .orElseThrow(() -> new TradingException("User account not found"));
 
-        if (account.getBalance() < totalCost) {
+        BigDecimal currentBalance = MoneyUtils.scaleMoney(account.getBalance());
+        if (currentBalance.compareTo(totalCost) < 0) {
             throw new TradingException(String.format(
                     "Insufficient balance. Required: Rs. %.2f, Available: Rs. %.2f",
-                    totalCost, account.getBalance()));
+                    totalCost, currentBalance));
         }
 
         // Deduct balance
-        double updatedBalance = account.getBalance() - totalCost;
+        BigDecimal updatedBalance = MoneyUtils.scaleMoney(currentBalance.subtract(totalCost));
         account.setBalance(updatedBalance);
         userAccountRepository.save(account);
 
         // Update or insert portfolio holding with Weighted Average Buy Price
-        Optional<Portfolio> portfolioOpt = portfolioRepository.findBySymbol(symbol);
+        Optional<Portfolio> portfolioOpt = portfolioRepository.findBySymbolForUpdate(symbol);
         if (portfolioOpt.isPresent()) {
             Portfolio portfolio = portfolioOpt.get();
             int existingQty = portfolio.getQuantity();
-            double existingAvgPrice = portfolio.getAverageBuyPrice();
+            if (existingQty > Integer.MAX_VALUE - quantity) {
+                throw new TradingException("Quantity exceeds maximum supported holding size");
+            }
 
+            BigDecimal existingAvgPrice = MoneyUtils.scaleAvgPrice(portfolio.getAverageBuyPrice());
             int newTotalQty = existingQty + quantity;
-            double totalInvestment = (existingQty * existingAvgPrice) + totalCost;
-            double newAvgPrice = totalInvestment / newTotalQty;
+            BigDecimal existingInvestment = existingAvgPrice.multiply(BigDecimal.valueOf(existingQty));
+            BigDecimal totalInvestment = existingInvestment.add(totalCost);
+            BigDecimal newAvgPrice = totalInvestment.divide(
+                    BigDecimal.valueOf(newTotalQty),
+                    MoneyUtils.AVG_PRICE_SCALE,
+                    MoneyUtils.ROUNDING_MODE);
 
             portfolio.setQuantity(newTotalQty);
             portfolio.setAverageBuyPrice(newAvgPrice);
             portfolioRepository.save(portfolio);
         } else {
-            Portfolio newHolding = new Portfolio(symbol, quantity, executionPrice);
+            Portfolio newHolding = new Portfolio(symbol, quantity, MoneyUtils.scaleAvgPrice(executionPrice));
             portfolioRepository.save(newHolding);
         }
 
@@ -103,7 +114,7 @@ public class TradingService {
                 quantity,
                 executionPrice,
                 totalCost,
-                0.0,
+                MoneyUtils.ZERO_MONEY,
                 LocalDateTime.now()
         );
         tradeRepository.save(trade);
@@ -114,7 +125,7 @@ public class TradingService {
                 quantity,
                 executionPrice,
                 totalCost,
-                0.0,
+                MoneyUtils.ZERO_MONEY,
                 updatedBalance,
                 String.format("Successfully purchased %d shares of %s at Rs. %.2f each", quantity, symbol, executionPrice)
         );
@@ -122,27 +133,22 @@ public class TradingService {
 
     /**
      * Executes a SELL order for the demo user account.
-     * Validates stock, owned holding, and available quantity.
-     * Credits proceeds to user account, calculates realized profit/loss,
-     * updates or deletes the portfolio holding, and records a SELL trade history entry.
+     * Acquires pessimistic write locks on UserAccount and Portfolio to serialize concurrent
+     * updates and prevent overselling.
      */
     @Transactional
     public TradeResponse sellStock(TradeRequest request) {
-        if (request == null || request.getSymbol() == null || request.getSymbol().trim().isEmpty()) {
-            throw new TradingException("Stock symbol must not be empty");
-        }
-
-        if (request.getQuantity() == null || request.getQuantity() <= 0) {
-            throw new TradingException("Quantity must be greater than 0");
-        }
-
-        String symbol = request.getSymbol().trim().toUpperCase();
+        String symbol = validateAndNormalizeSymbol(request);
         int quantity = request.getQuantity();
 
         Stock stock = stockRepository.findBySymbol(symbol)
                 .orElseThrow(() -> new TradingException("Stock not found with symbol: " + symbol));
 
-        Portfolio portfolio = portfolioRepository.findBySymbol(symbol)
+        UserAccount account = userAccountRepository.findAllForUpdate().stream()
+                .findFirst()
+                .orElseThrow(() -> new TradingException("User account not found"));
+
+        Portfolio portfolio = portfolioRepository.findBySymbolForUpdate(symbol)
                 .orElseThrow(() -> new TradingException("You do not own any shares of " + symbol));
 
         if (portfolio.getQuantity() < quantity) {
@@ -151,16 +157,12 @@ public class TradingService {
                     portfolio.getQuantity(), quantity));
         }
 
-        double executionPrice = stock.getCurrentPrice();
-        double sellAmount = executionPrice * quantity;
-        double realizedProfitLoss = (executionPrice - portfolio.getAverageBuyPrice()) * quantity;
-
-        UserAccount account = userAccountRepository.findAll().stream()
-                .findFirst()
-                .orElseThrow(() -> new TradingException("User account not found"));
+        BigDecimal executionPrice = MoneyUtils.scaleMoney(stock.getCurrentPrice());
+        BigDecimal sellAmount = MoneyUtils.multiplyMoney(executionPrice, quantity);
+        BigDecimal realizedProfitLoss = MoneyUtils.computeProfitLoss(executionPrice, portfolio.getAverageBuyPrice(), quantity);
 
         // Credit balance
-        double updatedBalance = account.getBalance() + sellAmount;
+        BigDecimal updatedBalance = MoneyUtils.scaleMoney(account.getBalance().add(sellAmount));
         account.setBalance(updatedBalance);
         userAccountRepository.save(account);
 
@@ -201,6 +203,7 @@ public class TradingService {
     /**
      * Retrieve all trade transaction history ordered by latest first.
      */
+    @Transactional(readOnly = true)
     public List<Trade> getAllTrades() {
         return tradeRepository.findAllByOrderByTimestampDescIdDesc();
     }
@@ -208,6 +211,7 @@ public class TradingService {
     /**
      * Retrieve the demo user account.
      */
+    @Transactional(readOnly = true)
     public Optional<UserAccount> getAccount() {
         return userAccountRepository.findAll().stream().findFirst();
     }

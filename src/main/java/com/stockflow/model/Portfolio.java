@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "portfolio")
@@ -21,13 +22,13 @@ public class Portfolio {
     @Column(nullable = false)
     private Integer quantity;
 
-    @Column(nullable = false)
-    private Double averageBuyPrice;
+    @Column(nullable = false, precision = 19, scale = 4)
+    private BigDecimal averageBuyPrice;
 
     public Portfolio() {
     }
 
-    public Portfolio(String symbol, Integer quantity, Double averageBuyPrice) {
+    public Portfolio(String symbol, Integer quantity, BigDecimal averageBuyPrice) {
         this.symbol = symbol;
         this.quantity = quantity;
         this.averageBuyPrice = averageBuyPrice;
@@ -57,11 +58,11 @@ public class Portfolio {
         this.quantity = quantity;
     }
 
-    public Double getAverageBuyPrice() {
+    public BigDecimal getAverageBuyPrice() {
         return averageBuyPrice;
     }
 
-    public void setAverageBuyPrice(Double averageBuyPrice) {
+    public void setAverageBuyPrice(BigDecimal averageBuyPrice) {
         this.averageBuyPrice = averageBuyPrice;
     }
 }

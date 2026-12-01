@@ -1,9 +1,9 @@
 import React from 'react';
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Plus, Star, BarChart3, Package, DollarSign, Globe } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Plus, BarChart3, Package, DollarSign } from 'lucide-react';
 import { StockLogo } from '../components/StockLogo';
 import { WatchlistButton, useWatchlist } from '../components/Watchlist';
 import { formatCurrency, formatSignedCurrency, formatPercent, formatDateTime } from '../utils/formatters';
-import { getStockMetadata } from '../utils/stockMetadata';
+import { getStockMetadata, getCompanyDisplayName } from '../utils/stockMetadata';
 
 // Generate deterministic simulated sparkline-style price bars from the fixed price
 function generateSimBars(basePrice, symbol) {
@@ -28,6 +28,7 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
   if (!stock) return null;
 
   const meta = getStockMetadata(stock.symbol);
+  const companyName = getCompanyDisplayName(stock.symbol, stock.companyName);
   const isOwned = holding && holding.quantity > 0;
   const ownedQty = holding ? holding.quantity : 0;
   const avgBuyPrice = holding ? holding.averageBuyPrice : 0;
@@ -58,11 +59,12 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <button
           id="stock-detail-back-btn"
+          type="button"
           onClick={onBack}
           className="btn btn-secondary"
           style={{ fontSize: '0.8125rem', gap: '6px' }}
         >
-          <ArrowLeft size={14} /> Back to Market
+          <ArrowLeft size={14} /> Back to Companies
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -88,15 +90,18 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
           pointerEvents: 'none'
         }} />
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '24px', alignItems: 'flex-start', position: 'relative' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '24px', alignItems: 'flex-start', position: 'relative' }}>
           {/* Left: Identity, Region, Category & Price */}
-          <div>
+          <div style={{ flex: '1 1 300px', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '14px' }}>
               <StockLogo symbol={stock.symbol} size={50} />
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span className="mono" style={{ fontSize: '1.625rem', fontWeight: 900, color: '#ffffff', letterSpacing: '-0.02em' }}>
-                    {stock.symbol}
+                <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#ffffff', letterSpacing: '-0.02em', margin: 0, lineHeight: 1.2 }}>
+                  {companyName}
+                </h1>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
+                  <span className="mono" style={{ fontSize: '0.84375rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                    {stock.symbol} · {meta.exchange}
                   </span>
                   {/* Region badge */}
                   <span style={{
@@ -108,7 +113,7 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
                     color: meta.region === 'India' ? '#F59E0B' : '#60A5FA',
                     letterSpacing: '0.04em'
                   }}>
-                    {meta.flag} {meta.country} ({meta.region})
+                    {meta.flag} {meta.country} ({meta.region === 'Global' ? 'International' : meta.region})
                   </span>
                   <span style={{
                     padding: '3px 8px',
@@ -118,14 +123,11 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
                     fontSize: '0.625rem', fontWeight: 800, color: '#06B6D4',
                     letterSpacing: '0.06em', textTransform: 'uppercase'
                   }}>
-                    SIMULATED
+                    DEMO STOCK
                   </span>
                 </div>
-                <div style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', marginTop: '2px', fontWeight: 600 }}>
-                  {stock.companyName}
-                </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', marginTop: '2px' }}>
-                  Sector: {meta.category}
+                <div style={{ fontSize: '0.78125rem', color: 'var(--text-tertiary)', marginTop: '4px' }}>
+                  Industry: {meta.category}
                 </div>
               </div>
             </div>
@@ -146,26 +148,28 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
                   boxShadow: isUp ? '0 0 8px rgba(34,197,94,0.2)' : '0 0 8px rgba(239,68,68,0.2)'
                 }}>
                   {isUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                  SIMULATED CURRENT PRICE
+                  DEMO STOCK PRICE
                 </span>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
-                  Fixed baseline · Zero real financial risk
+                  Practice price · No real money at risk
                 </span>
               </div>
             </div>
 
             {/* CTA Buttons: Neon Green Buy & Neon Red Sell */}
-            <div style={{ display: 'flex', gap: '12px', marginTop: '22px' }}>
+            <div style={{ display: 'flex', gap: '12px', marginTop: '22px', flexWrap: 'wrap' }}>
               <button
                 id="stock-detail-buy-btn"
+                type="button"
                 className="btn btn-buy"
                 style={{ padding: '12px 28px', fontSize: '0.9375rem', fontWeight: 800 }}
                 onClick={() => onBuy(stock)}
               >
-                <Plus size={16} /> Buy {stock.symbol}
+                <Plus size={16} /> Buy Shares
               </button>
               <button
                 id="stock-detail-sell-btn"
+                type="button"
                 className="btn btn-sell"
                 style={{
                   padding: '12px 28px', fontSize: '0.9375rem', fontWeight: 800,
@@ -174,9 +178,9 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
                 }}
                 disabled={!isOwned}
                 onClick={() => isOwned && onSell({ ...stock, quantity: ownedQty })}
-                title={!isOwned ? "You don't own this stock yet. Buy shares before placing a sell order." : `Sell ${stock.symbol}`}
+                title={!isOwned ? `You don't own shares of ${companyName} yet. Buy shares first to sell.` : `Sell shares of ${companyName}`}
               >
-                <Minus size={16} /> Sell {stock.symbol}
+                <Minus size={16} /> Sell Shares
               </button>
             </div>
           </div>
@@ -184,7 +188,7 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
           {/* Right: Simulated Sparkline Chart */}
           <div style={{ minWidth: '260px' }}>
             <div style={{ fontSize: '0.625rem', color: 'var(--text-tertiary)', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '8px', textAlign: 'right' }}>
-              SIMULATED PRICE HISTORY
+              SAMPLE PRICE TREND (DEMO ONLY)
             </div>
             <svg width={svgWidth} height={svgHeight} style={{ display: 'block' }}>
               <defs>
@@ -197,8 +201,8 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
               <polyline points={points} fill="none" stroke={lineColor} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
             </svg>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px', fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>
-              <span>Simulated baseline</span>
-              <span>Illustrative simulated history</span>
+              <span>Demo price trend</span>
+              <span>For practice visualization only</span>
             </div>
           </div>
         </div>
@@ -212,17 +216,13 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
           gap: '12px'
         }}>
           {[
-            { label: 'Your Holdings', value: `${ownedQty} Shares`, icon: Package, color: '#ffffff' },
-            { label: 'Avg Buy Price', value: formatCurrency(avgBuyPrice), icon: DollarSign, color: '#60A5FA' },
-            { label: 'Position Value', value: formatCurrency(positionValue), icon: BarChart3, color: 'var(--accent-orange)' },
-            { label: 'Unrealized P/L', value: formatSignedCurrency(unrealizedPnl), sub: formatPercent(unrealizedPct), icon: unrealizedPnl >= 0 ? TrendingUp : TrendingDown, color: unrealizedPnl > 0 ? '#22C55E' : unrealizedPnl < 0 ? '#EF4444' : 'var(--text-secondary)' },
-          ].map(({ label, value, sub, icon: Icon, color }) => (
-            <div key={label} style={{
-              padding: '16px 18px',
-              background: 'linear-gradient(180deg, #111218 0%, #0C0D10 100%)',
-              border: '1px solid var(--border-main)',
-              borderRadius: 'var(--radius-md)',
-              boxShadow: 'var(--shadow-sm)'
+            { label: 'Shares Owned', value: `${ownedQty} Shares`, icon: Package, color: '#ffffff', neon: 'card-neon-amber' },
+            { label: 'Avg. Purchase Price', value: formatCurrency(avgBuyPrice), icon: DollarSign, color: '#60A5FA', neon: 'card-neon-blue' },
+            { label: 'Current Value', value: formatCurrency(positionValue), icon: BarChart3, color: 'var(--accent-orange)', neon: 'card-neon-amber' },
+            { label: 'Current Estimated Profit / Loss', value: formatSignedCurrency(unrealizedPnl), sub: formatPercent(unrealizedPct), icon: unrealizedPnl >= 0 ? TrendingUp : TrendingDown, color: unrealizedPnl > 0 ? '#22C55E' : unrealizedPnl < 0 ? '#EF4444' : 'var(--text-secondary)', neon: unrealizedPnl >= 0 ? 'card-neon-green' : 'card-neon-pink' },
+          ].map(({ label, value, sub, icon: Icon, color, neon }) => (
+            <div key={label} className={`card card-interactive ${neon}`} style={{
+              padding: '16px 18px'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
@@ -243,13 +243,15 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
           boxShadow: '0 4px 16px rgba(0,0,0,0.5)'
         }}>
           <div>
-            <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: '#ffffff' }}>No open position in {stock.symbol}</div>
+            <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: '#ffffff' }}>
+              You don't own {companyName} ({stock.symbol}) yet
+            </div>
             <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-              Execute a simulated buy order to begin tracking this {meta.region} equity in your portfolio.
+              Place a demo buy order to add shares of {companyName} to your portfolio.
             </div>
           </div>
-          <button className="btn btn-buy" onClick={() => onBuy(stock)}>
-            <Plus size={14} /> Buy {stock.symbol}
+          <button type="button" className="btn btn-buy" onClick={() => onBuy(stock)}>
+            <Plus size={14} /> Buy Shares
           </button>
         </div>
       )}
@@ -258,8 +260,12 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
       {stockTrades.length > 0 && (
         <div>
           <div style={{ marginBottom: '14px' }}>
-            <h2 style={{ fontSize: '1.0625rem', fontWeight: 700, color: '#ffffff' }}>Your {stock.symbol} Trade History</h2>
-            <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)', marginTop: '2px' }}>Recent executions for this asset</p>
+            <h2 className="heading-gradient-blue" style={{ fontSize: '1.0625rem', fontWeight: 700 }}>
+              Your Orders for {companyName} ({stock.symbol})
+            </h2>
+            <p style={{ fontSize: '0.78125rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+              Past buy and sell orders you placed for this company
+            </p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {stockTrades.map(trade => {
@@ -267,30 +273,29 @@ export function StockDetail({ stock, holding, relatedTrades = [], onBuy, onSell,
               const hasPnl = !isBuy && trade.profitLoss != null;
               const pnl = trade.profitLoss || 0;
               return (
-                <div key={trade.id} style={{
+                <div key={trade.id} className="sf-navy-row-card" style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
-                  padding: '12px 18px',
-                  background: 'linear-gradient(180deg, #111218 0%, #0C0D10 100%)',
-                  border: '1px solid var(--border-main)',
-                  borderRadius: 'var(--radius-sm)'
+                  padding: '12px 18px'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span className={`badge ${isBuy ? 'badge-buy' : 'badge-sell'}`}>{trade.type}</span>
+                    <span className={`badge ${isBuy ? 'th-badge-buy-bright' : 'th-badge-sell-bright'}`}>{trade.type}</span>
                     <div>
-                      <div className="mono" style={{ fontSize: '0.84375rem', fontWeight: 700, color: '#ffffff' }}>
-                        {trade.quantity} shares @ {formatCurrency(trade.price)}
+                      <div className="mono" style={{ fontSize: '0.84375rem' }}>
+                        <span className="tbl-qty">{trade.quantity} share{trade.quantity === 1 ? '' : 's'}</span>
+                        <span className="tbl-date"> @ </span>
+                        <span className={isBuy ? 'tbl-cost-price' : 'tbl-stock-price'}>{formatCurrency(trade.price)}</span>
                       </div>
-                      <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', marginTop: '2px' }}>
+                      <div className="tbl-date th-col-date" style={{ fontSize: '0.71875rem', marginTop: '2px' }}>
                         {formatDateTime(trade.timestamp)}
                       </div>
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div className="mono" style={{ fontSize: '0.84375rem', fontWeight: 700, color: '#ffffff' }}>
+                    <div className="mono tbl-value" style={{ fontSize: '0.875rem' }}>
                       {formatCurrency(trade.totalAmount)}
                     </div>
                     {hasPnl && (
-                      <div className={`badge ${pnl > 0 ? 'badge-profit' : pnl < 0 ? 'badge-loss' : 'badge-neutral'}`} style={{ marginTop: '2px' }}>
+                      <div className={`badge ${pnl > 0 ? 'badge-profit' : pnl < 0 ? 'badge-loss' : 'th-badge-neutral'}`} style={{ marginTop: '2px' }}>
                         {formatSignedCurrency(pnl)}
                       </div>
                     )}

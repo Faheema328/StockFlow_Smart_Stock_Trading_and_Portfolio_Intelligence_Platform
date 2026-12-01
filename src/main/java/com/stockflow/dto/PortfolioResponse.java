@@ -1,18 +1,20 @@
 package com.stockflow.dto;
 
+import java.math.BigDecimal;
+
 public class PortfolioResponse {
 
     private String symbol;
     private Integer quantity;
-    private Double averageBuyPrice;
-    private Double currentPrice;
-    private Double currentValue;
-    private Double unrealizedProfitLoss;
+    private BigDecimal averageBuyPrice;
+    private BigDecimal currentPrice;
+    private BigDecimal currentValue;
+    private BigDecimal unrealizedProfitLoss;
 
     public PortfolioResponse() {
     }
 
-    public PortfolioResponse(String symbol, Integer quantity, Double averageBuyPrice, Double currentPrice, Double currentValue, Double unrealizedProfitLoss) {
+    public PortfolioResponse(String symbol, Integer quantity, BigDecimal averageBuyPrice, BigDecimal currentPrice, BigDecimal currentValue, BigDecimal unrealizedProfitLoss) {
         this.symbol = symbol;
         this.quantity = quantity;
         this.averageBuyPrice = averageBuyPrice;
@@ -37,35 +39,35 @@ public class PortfolioResponse {
         this.quantity = quantity;
     }
 
-    public Double getAverageBuyPrice() {
+    public BigDecimal getAverageBuyPrice() {
         return averageBuyPrice;
     }
 
-    public void setAverageBuyPrice(Double averageBuyPrice) {
+    public void setAverageBuyPrice(BigDecimal averageBuyPrice) {
         this.averageBuyPrice = averageBuyPrice;
     }
 
-    public Double getCurrentPrice() {
+    public BigDecimal getCurrentPrice() {
         return currentPrice;
     }
 
-    public void setCurrentPrice(Double currentPrice) {
+    public void setCurrentPrice(BigDecimal currentPrice) {
         this.currentPrice = currentPrice;
     }
 
-    public Double getCurrentValue() {
+    public BigDecimal getCurrentValue() {
         return currentValue;
     }
 
-    public void setCurrentValue(Double currentValue) {
+    public void setCurrentValue(BigDecimal currentValue) {
         this.currentValue = currentValue;
     }
 
-    public Double getUnrealizedProfitLoss() {
+    public BigDecimal getUnrealizedProfitLoss() {
         return unrealizedProfitLoss;
     }
 
-    public void setUnrealizedProfitLoss(Double unrealizedProfitLoss) {
+    public void setUnrealizedProfitLoss(BigDecimal unrealizedProfitLoss) {
         this.unrealizedProfitLoss = unrealizedProfitLoss;
     }
 }
